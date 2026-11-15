@@ -71,7 +71,8 @@ public final class Jobs {
                     String matricule = String.valueOf(call(c, "matricule"));
                     String name = String.valueOf(call(c, "name"));
                     String sector = String.valueOf(call(c, "sector"));
-                    String metier = metierFor(matricule, name, sector);
+                    Object emb = call(c, "emblem");
+                    String metier = metierFor(matricule, name, sector, emb == null ? "" : String.valueOf(emb));
                     infos.add(new CompanyInfo(matricule, name, sector, status, metier));
                     if ("ACTIVE".equals(status) && metier != null) metiers.add(metier);
                 }
@@ -88,11 +89,20 @@ public final class Jobs {
         }
     }
 
-    /** Metier d'une entreprise : forcage admin par matricule, sinon mots-cles dans le secteur puis le nom. */
-    public static String metierFor(String matricule, String name, String sector) {
+    /**
+     * Metier d'une entreprise : forcage admin par matricule, puis emblème de l'entreprise (defini dans Citizen Economy),
+     * sinon mots-cles dans le secteur puis le nom. Emblèmes "banque" et "aucun" = aucune restriction.
+     */
+    public static String metierFor(String matricule, String name, String sector, String emblem) {
         MetiersConfig.Data d = MetiersConfig.get();
         String forced = matricule == null ? null : d.entreprisesForcees.get(matricule.toUpperCase(java.util.Locale.ROOT));
         if (forced != null) return "aucun".equalsIgnoreCase(forced) ? null : forced;
+        String e = Rules.normalize(emblem == null ? "" : emblem).trim();
+        if (!e.isEmpty() && !e.equals("null")) {
+            if (e.equals("aucun") || e.equals("banque")) return null;
+            for (String key : d.metiers.keySet()) if (Rules.normalize(key).equals(e)) return key;
+            // emblème inconnu (ancien texte libre) : on retombe sur la detection par secteur
+        }
         String s = Rules.normalize(sector), n = Rules.normalize(name);
         for (String text : new String[]{s, n}) {
             for (Map.Entry<String, MetiersConfig.Metier> m : d.metiers.entrySet()) {
