@@ -1,0 +1,143 @@
+package fr.citizen.metiers;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import net.neoforged.fml.loading.FMLPaths;
+
+import java.io.Reader;
+import java.io.Writer;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/** Fichier config/citizenmetiers.json : metiers, regles d'objets, blocs reserves, entreprises forcees. */
+public final class MetiersConfig {
+    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
+
+    public static final class Metier {
+        public String nom;
+        public List<String> motsCles = new ArrayList<>();
+        Metier() { }
+        Metier(String nom, String... mots) { this.nom = nom; this.motsCles = new ArrayList<>(List.of(mots)); }
+    }
+
+    public static final class Regle {
+        public String nom;
+        public List<String> metiers = new ArrayList<>();
+        /** armure, nourriture, poisson, potion */
+        public List<String> categories = new ArrayList<>();
+        /** identifiants d'objets, joker * accepte (ex. "drinkbeer:*", "*totem*") */
+        public List<String> objets = new ArrayList<>();
+        public List<String> exceptions = new ArrayList<>();
+        Regle() { }
+        Regle(String nom, List<String> metiers, List<String> categories, List<String> objets, List<String> exceptions) {
+            this.nom = nom; this.metiers = new ArrayList<>(metiers); this.categories = new ArrayList<>(categories);
+            this.objets = new ArrayList<>(objets); this.exceptions = new ArrayList<>(exceptions);
+        }
+    }
+
+    public static final class RegleBloc {
+        public String nom;
+        public List<String> metiers = new ArrayList<>();
+        public List<String> blocs = new ArrayList<>();
+        /** "toujours" ou "nourriture_en_main" */
+        public String mode = "toujours";
+        RegleBloc() { }
+        RegleBloc(String nom, List<String> metiers, List<String> blocs, String mode) {
+            this.nom = nom; this.metiers = new ArrayList<>(metiers); this.blocs = new ArrayList<>(blocs); this.mode = mode;
+        }
+    }
+
+    public static final class Data {
+        public boolean adminsPassent = true;
+        public Map<String, Metier> metiers = new LinkedHashMap<>();
+        public List<Regle> regles = new ArrayList<>();
+        public List<RegleBloc> blocs = new ArrayList<>();
+        /** matricule (E-0003) -> id de metier, ou "aucun" */
+        public Map<String, String> entreprisesForcees = new LinkedHashMap<>();
+        /** menus jamais bloques (classe Java, nom complet ou simple) */
+        public List<String> menusIgnores = new ArrayList<>(List.of("net.minecraft.world.inventory.MerchantMenu"));
+    }
+
+    private static volatile Data data = defaults();
+
+    public static Data get() { return data; }
+
+    private static Path file() { return FMLPaths.CONFIGDIR.get().resolve("citizenmetiers.json"); }
+
+    public static synchronized void load() {
+        Path f = file();
+        try {
+            if (Files.exists(f)) {
+                try (Reader r = Files.newBufferedReader(f, StandardCharsets.UTF_8)) {
+                    Data d = GSON.fromJson(r, Data.class);
+                    if (d != null) {
+                        if (d.metiers == null) d.metiers = new LinkedHashMap<>();
+                        if (d.regles == null) d.regles = new ArrayList<>();
+                        if (d.blocs == null) d.blocs = new ArrayList<>();
+                        if (d.entreprisesForcees == null) d.entreprisesForcees = new LinkedHashMap<>();
+                        if (d.menusIgnores == null) d.menusIgnores = new ArrayList<>();
+                        data = d;
+                    }
+                }
+            } else {
+                data = defaults();
+                save();
+            }
+        } catch (Exception e) {
+            CitizenMetiers.LOGGER.error("Citizen Metiers : config illisible ({}), valeurs par defaut utilisees", f, e);
+            data = defaults();
+        }
+        Rules.clearCache();
+        Jobs.clearAll();
+    }
+
+    public static synchronized void save() {
+        try {
+            Files.createDirectories(file().getParent());
+            try (Writer w = Files.newBufferedWriter(file(), StandardCharsets.UTF_8)) { GSON.toJson(data, w); }
+        } catch (Exception e) {
+            CitizenMetiers.LOGGER.error("Citizen Metiers : impossible d'ecrire la config", e);
+        }
+    }
+
+    public static String metierName(String id) {
+        Metier m = data.metiers.get(id);
+        return m == null || m.nom == null ? id : m.nom;
+    }
+
+    static Data defaults() {
+        Data d = new Data();
+        d.metiers.put("forgeron", new Metier("Forgeron", "forgeron", "forge", "armurier", "armure", "ferronn", "smith"));
+        d.metiers.put("menuisier", new Metier("Menuisier", "menuisier", "menuiserie", "charpent", "ebenist", "bois"));
+        d.metiers.put("restaurant", new Metier("Restaurant", "restaurant", "restau", "cuisin", "boulang", "patiss"));
+        d.metiers.put("taverne", new Metier("Taverne", "taverne", "tavern", "auberge", "brasserie"));
+        d.metiers.put("potionniste", new Metier("Potionniste", "potion", "alchim", "apothic", "herbor"));
+        d.metiers.put("poissonnier", new Metier("Poissonnier", "poisson", "pecheur", "peche", "poissonn"));
+
+        List<String> cuisiniers = List.of("restaurant", "taverne");
+        d.regles.add(new Regle("Armures", List.of("forgeron"), List.of("armure"), List.of(), List.of()));
+        d.regles.add(new Regle("Beuglantes et cartons", List.of("forgeron", "menuisier"), List.of(),
+                List.of("hiboupostal:blank_beuglante", "hiboupostal:beuglante", "hiboupostal:parcel", "hiboupostal:sealed_parcel"), List.of()));
+        d.regles.add(new Regle("Portes a cle, cles et outils de menuiserie", List.of("menuisier"), List.of(),
+                List.of("citizenmenuiserie:*"), List.of()));
+        d.regles.add(new Regle("Nourriture et boissons", cuisiniers, List.of("nourriture"),
+                List.of("drinkbeer:*"), List.of("*raw*")));
+        d.regles.add(new Regle("Preparation du poisson", List.of("poissonnier", "restaurant", "taverne"), List.of("poisson"), List.of(), List.of()));
+        d.regles.add(new Regle("Potions et totems", List.of("potionniste"), List.of("potion"),
+                List.of("minecraft:totem_of_undying", "*totem*", "minecraft:tipped_arrow"), List.of()));
+
+        List<String> cuisine = List.of("restaurant", "taverne", "poissonnier");
+        d.blocs.add(new RegleBloc("Alambic", List.of("potionniste"), List.of("minecraft:brewing_stand"), "toujours"));
+        d.blocs.add(new RegleBloc("Ustensiles de cuisine", cuisine, List.of("minecraft:smoker", "farmersdelight:cooking_pot",
+                "farmersdelight:skillet", "farmersdelight:stove", "farmersdelight:cutting_board", "drinkbeer:*"), "toujours"));
+        d.blocs.add(new RegleBloc("Feux de camp", cuisine, List.of("minecraft:campfire", "minecraft:soul_campfire"), "nourriture_en_main"));
+        return d;
+    }
+
+    private MetiersConfig() { }
+}
