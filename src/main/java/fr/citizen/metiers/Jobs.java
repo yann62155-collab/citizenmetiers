@@ -99,6 +99,18 @@ public final class Jobs {
         if (forced != null) return "aucun".equalsIgnoreCase(forced) ? null : forced;
         String e = Rules.normalize(emblem == null ? "" : emblem).trim();
         if (!e.isEmpty() && !e.equals("null")) {
+            // codes à 3 lettres de Citizen Economy -> métier (les anciens noms complets restent acceptés)
+            switch (e) {
+                case "for" -> e = "forgeron";
+                case "men" -> e = "menuisier";
+                case "res" -> e = "restaurant";
+                case "tav" -> e = "taverne";
+                case "pot" -> e = "potionniste";
+                case "poi" -> e = "poissonnier";
+                case "ban" -> e = "banque";
+                case "auc" -> e = "aucun";
+                default -> { }
+            }
             if (e.equals("aucun") || e.equals("banque")) return null;
             for (String key : d.metiers.keySet()) if (Rules.normalize(key).equals(e)) return key;
             // emblème inconnu (ancien texte libre) : on retombe sur la detection par secteur
