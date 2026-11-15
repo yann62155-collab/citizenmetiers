@@ -1,0 +1,8 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "fr.citizen.metiers.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": ["AbstractContainerMenuMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

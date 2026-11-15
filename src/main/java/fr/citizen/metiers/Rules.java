@@ -1,0 +1,109 @@
+package fr.citizen.metiers;
+
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.PotionItem;
+import net.minecraft.world.level.block.Block;
+
+import java.text.Normalizer;
+import java.util.Collections;
+import java.util.LinkedHashSet;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.Pattern;
+
+/** Calcule quels metiers ont le droit de produire un objet ou d'utiliser un bloc. */
+public final class Rules {
+    private static final TagKey<Item> C_ARMORS = tag("c:armors");
+    private static final TagKey<Item> C_RAW_FISH = tag("c:foods/raw_fish");
+    private static final TagKey<Item> C_COOKED_FISH = tag("c:foods/cooked_fish");
+
+    private static final Map<Item, Set<String>> ITEM_CACHE = new ConcurrentHashMap<>();
+    private static final Map<String, Pattern> GLOBS = new ConcurrentHashMap<>();
+
+    private static TagKey<Item> tag(String id) { return TagKey.create(Registries.ITEM, ResourceLocation.parse(id)); }
+
+    public static void clearCache() { ITEM_CACHE.clear(); }
+
+    /** Metiers autorises a produire cet objet ; ensemble vide = objet libre. */
+    public static Set<String> allowedFor(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) return Collections.emptySet();
+        return ITEM_CACHE.computeIfAbsent(stack.getItem(), Rules::compute);
+    }
+
+    private static Set<String> compute(Item item) {
+        ItemStack stack = item.getDefaultInstance();
+        String id = BuiltInRegistries.ITEM.getKey(item).toString();
+        Set<String> out = new LinkedHashSet<>();
+        for (MetiersConfig.Regle r : MetiersConfig.get().regles) {
+            if (r.metiers == null || r.metiers.isEmpty()) continue;
+            if (r.exceptions != null && matchesAny(id, r.exceptions)) continue;
+            boolean hit = r.objets != null && matchesAny(id, r.objets);
+            if (!hit && r.categories != null) {
+                for (String c : r.categories) if (inCategory(c, item, stack, id)) { hit = true; break; }
+            }
+            if (hit) out.addAll(r.metiers);
+        }
+        return out.isEmpty() ? Collections.emptySet() : Collections.unmodifiableSet(out);
+    }
+
+    private static boolean inCategory(String cat, Item item, ItemStack stack, String id) {
+        String path = id.toLowerCase(Locale.ROOT);
+        switch (cat == null ? "" : cat.toLowerCase(Locale.ROOT)) {
+            case "armure", "armures", "armor":
+                return item instanceof ArmorItem || stack.is(C_ARMORS);
+            case "nourriture", "food":
+                return stack.has(DataComponents.FOOD);
+            case "poisson", "fish":
+                if (stack.is(ItemTags.FISHES) || stack.is(C_RAW_FISH) || stack.is(C_COOKED_FISH)) return true;
+                return stack.has(DataComponents.FOOD) && (path.contains("fish") || path.contains("cod") || path.contains("salmon")
+                        || path.contains("sushi") || path.contains("poisson"));
+            case "potion", "potions":
+                return item instanceof PotionItem || path.contains("potion");
+            default:
+                return false;
+        }
+    }
+
+    /** Regle de bloc applicable a ce bloc, ou null. */
+    public static MetiersConfig.RegleBloc blockRule(Block block) {
+        String id = BuiltInRegistries.BLOCK.getKey(block).toString();
+        for (MetiersConfig.RegleBloc r : MetiersConfig.get().blocs) {
+            if (r.blocs != null && r.metiers != null && !r.metiers.isEmpty() && matchesAny(id, r.blocs)) return r;
+        }
+        return null;
+    }
+
+    static boolean matchesAny(String id, Iterable<String> globs) {
+        for (String g : globs) {
+            if (g == null || g.isBlank()) continue;
+            if (!g.contains("*")) { if (g.equalsIgnoreCase(id)) return true; continue; }
+            Pattern p = GLOBS.computeIfAbsent(g.toLowerCase(Locale.ROOT), k -> {
+                StringBuilder sb = new StringBuilder();
+                String[] parts = k.split("\\*", -1);
+                for (int i = 0; i < parts.length; i++) { if (i > 0) sb.append(".*"); sb.append(Pattern.quote(parts[i])); }
+                return Pattern.compile(sb.toString());
+            });
+            if (p.matcher(id.toLowerCase(Locale.ROOT)).matches()) return true;
+        }
+        return false;
+    }
+
+    /** minuscules sans accents, pour comparer les secteurs. */
+    public static String normalize(String s) {
+        if (s == null) return "";
+        String n = Normalizer.normalize(s, Normalizer.Form.NFD).replaceAll("\\p{M}+", "");
+        return n.toLowerCase(Locale.ROOT);
+    }
+
+    private Rules() { }
+}

@@ -1,0 +1,112 @@
+package fr.citizen.metiers;
+
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
+/** Les deux verrous : sortie de fabrication (etabli, four, fumoir, marmite...) et blocs reserves (alambic...). */
+public final class Guard {
+    private static final Map<UUID, Long> LAST_MSG = new ConcurrentHashMap<>();
+    /** admins qui ont active le mode test (traites comme des joueurs normaux) */
+    public static final Set<UUID> TEST_MODE = ConcurrentHashMap.newKeySet();
+
+    /** Appele par le mixin au debut de AbstractContainerMenu#clicked. true = clic annule. */
+    public static boolean blockClick(AbstractContainerMenu menu, int slotId, ClickType type, Player player) {
+        try {
+            if (!(player instanceof ServerPlayer sp)) return false;
+            if (ignoredMenu(menu) || bypass(sp)) return false;
+            if (type == ClickType.PICKUP_ALL) {
+                ItemStack carried = menu.getCarried();
+                if (carried.isEmpty()) return false;
+                for (Slot s : menu.slots) {
+                    if (isOutput(s) && ItemStack.isSameItemSameComponents(s.getItem(), carried) && denied(sp, s.getItem(), "fabriquer")) return true;
+                }
+                return false;
+            }
+            if (slotId < 0 || slotId >= menu.slots.size()) return false;
+            Slot slot = menu.slots.get(slotId);
+            if (!isOutput(slot)) return false;
+            return denied(sp, slot.getItem(), "fabriquer");
+        } catch (Throwable t) {
+            CitizenMetiers.LOGGER.error("Citizen Metiers : erreur pendant la verification d'un clic", t);
+            return false;
+        }
+    }
+
+    public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock e) {
+        if (e.getLevel().isClientSide() || !(e.getEntity() instanceof ServerPlayer sp) || bypass(sp)) return;
+        BlockState state = e.getLevel().getBlockState(e.getPos());
+        MetiersConfig.RegleBloc rule = Rules.blockRule(state.getBlock());
+        if (rule == null) return;
+        if ("nourriture_en_main".equalsIgnoreCase(rule.mode)) {
+            ItemStack held = e.getItemStack();
+            if (held.isEmpty() || !held.has(DataComponents.FOOD)) return;
+        }
+        Set<String> mine = Jobs.of(sp.getUUID());
+        if (mine == null) return;
+        for (String m : rule.metiers) if (mine.contains(m)) return;
+        e.setCanceled(true);
+        tell(sp, Set.copyOf(rule.metiers), "utiliser ce bloc");
+    }
+
+    /** Sortie de fabrication : hors inventaire du joueur et on ne peut pas y deposer d'objet. */
+    private static boolean isOutput(Slot slot) {
+        if (slot == null || slot.container instanceof Inventory) return false;
+        ItemStack st = slot.getItem();
+        return !st.isEmpty() && !slot.mayPlace(st);
+    }
+
+    private static boolean denied(ServerPlayer sp, ItemStack stack, String verbe) {
+        Set<String> allowed = Rules.allowedFor(stack);
+        if (allowed.isEmpty()) return false;
+        Set<String> mine = Jobs.of(sp.getUUID());
+        if (mine == null) return false; // Citizen Economy absent : on ne bloque personne
+        for (String m : allowed) if (mine.contains(m)) return false;
+        tell(sp, allowed, verbe + " « " + stack.getHoverName().getString() + " »");
+        return true;
+    }
+
+    private static void tell(ServerPlayer sp, Set<String> metiers, String action) {
+        long now = System.currentTimeMillis();
+        Long last = LAST_MSG.get(sp.getUUID());
+        if (last != null && now - last < 2500) return;
+        LAST_MSG.put(sp.getUUID(), now);
+        StringBuilder names = new StringBuilder();
+        int i = 0;
+        for (String m : metiers) {
+            if (i > 0) names.append(i == metiers.size() - 1 ? " ou " : ", ");
+            names.append(MetiersConfig.metierName(m));
+            i++;
+        }
+        sp.sendSystemMessage(Component.literal("✦ ").withStyle(ChatFormatting.GOLD)
+                .append(Component.literal("Seuls le patron et les employés d'une entreprise de ").withStyle(ChatFormatting.RED))
+                .append(Component.literal(names.toString()).withStyle(ChatFormatting.GOLD))
+                .append(Component.literal(" peuvent " + action + ".").withStyle(ChatFormatting.RED)));
+    }
+
+    private static boolean bypass(ServerPlayer sp) {
+        return MetiersConfig.get().adminsPassent && sp.hasPermissions(2) && !TEST_MODE.contains(sp.getUUID());
+    }
+
+    private static boolean ignoredMenu(AbstractContainerMenu menu) {
+        String full = menu.getClass().getName(), simple = menu.getClass().getSimpleName();
+        for (String s : MetiersConfig.get().menusIgnores) if (s.equals(full) || s.equals(simple)) return true;
+        return false;
+    }
+
+    private Guard() { }
+}

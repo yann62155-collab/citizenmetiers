@@ -1,0 +1,37 @@
+modLoader = "javafml"
+loaderVersion = "[4,)"
+license = "All Rights Reserved"
+
+[[mods]]
+modId = "citizenmetiers"
+version = "1.0.0"
+displayName = "Citizen Metiers"
+logoFile = "logo.png"
+authors = "Citizen"
+description = '''
+Reserve la fabrication de certains objets aux entreprises Citizen Economy (forgeron, menuisier, restaurant, taverne, potionniste, poissonnier).
+'''
+
+[[mixins]]
+config = "citizenmetiers.mixins.json"
+
+[[dependencies.citizenmetiers]]
+modId = "neoforge"
+type = "required"
+versionRange = "[21.1.215]"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.citizenmetiers]]
+modId = "minecraft"
+type = "required"
+versionRange = "[1.21.1]"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.citizenmetiers]]
+modId = "citizeneconomy"
+type = "optional"
+versionRange = "*"
+ordering = "AFTER"
+side = "BOTH"

@@ -1,0 +1,32 @@
+package fr.citizen.metiers;
+
+import com.mojang.logging.LogUtils;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.event.server.ServerStartingEvent;
+import net.minecraft.server.level.ServerPlayer;
+import org.slf4j.Logger;
+
+/** Citizen Metiers : reserve certaines fabrications aux membres des entreprises Citizen Economy. */
+@Mod(CitizenMetiers.MOD_ID)
+public final class CitizenMetiers {
+    public static final String MOD_ID = "citizenmetiers";
+    public static final Logger LOGGER = LogUtils.getLogger();
+
+    public CitizenMetiers(IEventBus modBus, ModContainer container) {
+        MetiersConfig.load();
+        NeoForge.EVENT_BUS.addListener((ServerStartingEvent e) -> MetiersConfig.load());
+        NeoForge.EVENT_BUS.addListener((RegisterCommandsEvent e) -> MetiersCommands.register(e.getDispatcher()));
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent e) -> {
+            if (e.getEntity() instanceof ServerPlayer sp) Jobs.refresh(sp.getUUID());
+        });
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> Jobs.forget(e.getEntity().getUUID()));
+        NeoForge.EVENT_BUS.addListener((PlayerInteractEvent.RightClickBlock e) -> Guard.onRightClickBlock(e));
+        LOGGER.info("Citizen Metiers charge.");
+    }
+}
