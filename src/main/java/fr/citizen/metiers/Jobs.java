@@ -108,7 +108,7 @@ public final class Jobs {
                 case "pot" -> e = "potionniste";
                 case "poi" -> e = "poissonnier";
                 case "ban" -> e = "banque";
-                case "auc" -> e = "aucun";
+                case "auc", "hop", "hopital" -> e = "aucun"; // HOP : hopital (Citizen Medical), aucune restriction de fabrication
                 default -> { }
             }
             if (e.equals("aucun") || e.equals("banque")) return null;
