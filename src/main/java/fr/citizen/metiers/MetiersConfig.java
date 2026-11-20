@@ -117,7 +117,7 @@ public final class MetiersConfig {
     /** Fours de forgeron (Citizen Fonderie et fours de forge) : reserves au personnel de la forge. */
     static RegleBloc forgeFurnaces() {
         return new RegleBloc("Fours de forgeron", List.of("forgeron"),
-                List.of("citizenfonderie:*", "*fonderie*", "*forge_furnace*", "*smith*furnace*", "*forgeron*"), "toujours");
+                List.of("citizenforgerons:*", "citizenfonderie:*", "*fonderie*", "*forge_furnace*", "*smith*furnace*", "*forgeron*"), "toujours");
     }
 
     /** Ajoute aux anciennes configs les regles apparues depuis. @return true si la config a change */
@@ -130,12 +130,19 @@ public final class MetiersConfig {
             d.version = 2;
             changed = true;
         }
+        if (d.version < 3) { // les fours sont dans le mod citizenforgerons
+            for (RegleBloc r : d.blocs) {
+                if (r != null && "Fours de forgeron".equals(r.nom) && r.blocs != null && !r.blocs.contains("citizenforgerons:*")) r.blocs.add(0, "citizenforgerons:*");
+            }
+            d.version = 3;
+            changed = true;
+        }
         return changed;
     }
 
     static Data defaults() {
         Data d = new Data();
-        d.version = 2;
+        d.version = 3;
         d.blocs.add(forgeFurnaces());
         d.metiers.put("forgeron", new Metier("Forgeron", "forgeron", "forge", "armurier", "armure", "ferronn", "smith"));
         d.metiers.put("menuisier", new Metier("Menuisier", "menuisier", "menuiserie", "charpent", "ebenist", "bois"));
