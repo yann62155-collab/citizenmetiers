@@ -53,6 +53,8 @@ public final class MetiersConfig {
     }
 
     public static final class Data {
+        /** version du format (0 si absent du fichier -> regles ajoutees par migration) */
+        public int version;
         public boolean adminsPassent = true;
         public Map<String, Metier> metiers = new LinkedHashMap<>();
         public List<Regle> regles = new ArrayList<>();
@@ -81,7 +83,9 @@ public final class MetiersConfig {
                         if (d.blocs == null) d.blocs = new ArrayList<>();
                         if (d.entreprisesForcees == null) d.entreprisesForcees = new LinkedHashMap<>();
                         if (d.menusIgnores == null) d.menusIgnores = new ArrayList<>();
+                        boolean changed = migrate(d);
                         data = d;
+                        if (changed) save();
                     }
                 }
             } else {
@@ -110,8 +114,29 @@ public final class MetiersConfig {
         return m == null || m.nom == null ? id : m.nom;
     }
 
+    /** Fours de forgeron (Citizen Fonderie et fours de forge) : reserves au personnel de la forge. */
+    static RegleBloc forgeFurnaces() {
+        return new RegleBloc("Fours de forgeron", List.of("forgeron"),
+                List.of("citizenfonderie:*", "*fonderie*", "*forge_furnace*", "*smith*furnace*", "*forgeron*"), "toujours");
+    }
+
+    /** Ajoute aux anciennes configs les regles apparues depuis. @return true si la config a change */
+    static boolean migrate(Data d) {
+        boolean changed = false;
+        if (d.version < 2) {
+            boolean present = false;
+            for (RegleBloc r : d.blocs) if (r != null && "Fours de forgeron".equals(r.nom)) present = true;
+            if (!present) d.blocs.add(0, forgeFurnaces());
+            d.version = 2;
+            changed = true;
+        }
+        return changed;
+    }
+
     static Data defaults() {
         Data d = new Data();
+        d.version = 2;
+        d.blocs.add(forgeFurnaces());
         d.metiers.put("forgeron", new Metier("Forgeron", "forgeron", "forge", "armurier", "armure", "ferronn", "smith"));
         d.metiers.put("menuisier", new Metier("Menuisier", "menuisier", "menuiserie", "charpent", "ebenist", "bois"));
         d.metiers.put("restaurant", new Metier("Restaurant", "restaurant", "restau", "cuisin", "boulang", "patiss"));
