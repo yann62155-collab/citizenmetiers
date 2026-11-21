@@ -89,16 +89,30 @@ public final class Jobs {
         }
     }
 
+    /** Resultat de detection : metier (null = aucune restriction), d'ou il vient, et ce que suggerent secteur/nom. */
+    public record Detection(String metier, String source, String emblemCode, String sectorGuess) { }
+
+    public static String metierFor(String matricule, String name, String sector, String emblem) {
+        return detect(matricule, name, sector, emblem).metier();
+    }
+
     /**
      * Metier d'une entreprise : forcage admin par matricule, puis emblème de l'entreprise (defini dans Citizen Economy),
      * sinon mots-cles dans le secteur puis le nom. Emblèmes "banque" et "aucun" = aucune restriction.
+     * source : "force", "force_aucun", "embleme", "embleme_libre", "embleme_inconnu", "secteur", "aucun".
      */
-    public static String metierFor(String matricule, String name, String sector, String emblem) {
+    public static Detection detect(String matricule, String name, String sector, String emblem) {
         MetiersConfig.Data d = MetiersConfig.get();
+        String guess = byKeywords(d, sector, name);
+        String raw = Rules.normalize(emblem == null ? "" : emblem).trim();
+        if (raw.equals("null")) raw = "";
         String forced = matricule == null ? null : d.entreprisesForcees.get(matricule.toUpperCase(java.util.Locale.ROOT));
-        if (forced != null) return "aucun".equalsIgnoreCase(forced) ? null : forced;
-        String e = Rules.normalize(emblem == null ? "" : emblem).trim();
-        if (!e.isEmpty() && !e.equals("null")) {
+        if (forced != null) {
+            if ("aucun".equalsIgnoreCase(forced)) return new Detection(null, "force_aucun", raw, guess);
+            return new Detection(forced, "force", raw, guess);
+        }
+        String e = raw;
+        if (!e.isEmpty()) {
             // codes à 3 lettres de Citizen Economy -> métier (les anciens noms complets restent acceptés)
             switch (e) {
                 case "for" -> e = "forgeron";
@@ -111,10 +125,15 @@ public final class Jobs {
                 case "auc", "hop", "hopital" -> e = "aucun"; // HOP : hopital (Citizen Medical), aucune restriction de fabrication
                 default -> { }
             }
-            if (e.equals("aucun") || e.equals("banque")) return null;
-            for (String key : d.metiers.keySet()) if (Rules.normalize(key).equals(e)) return key;
+            if (e.equals("aucun") || e.equals("banque")) return new Detection(null, "embleme_libre", raw, guess);
+            for (String key : d.metiers.keySet()) if (Rules.normalize(key).equals(e)) return new Detection(key, "embleme", raw, guess);
             // emblème inconnu (ancien texte libre) : on retombe sur la detection par secteur
+            return new Detection(guess, guess == null ? "embleme_inconnu" : "secteur", raw, guess);
         }
+        return new Detection(guess, guess == null ? "aucun" : "secteur", raw, guess);
+    }
+
+    private static String byKeywords(MetiersConfig.Data d, String sector, String name) {
         String s = Rules.normalize(sector), n = Rules.normalize(name);
         for (String text : new String[]{s, n}) {
             for (Map.Entry<String, MetiersConfig.Metier> m : d.metiers.entrySet()) {
@@ -123,6 +142,73 @@ public final class Jobs {
             }
         }
         return null;
+    }
+
+    /** Une entreprise complete pour /metiers statut. */
+    public record Company(long id, String matricule, String name, String sector, String emblem, String status, Detection detection) { }
+    /** Un membre d'entreprise. */
+    public record Member(String name, String role, String grade) { }
+
+    /** Toutes les entreprises de Citizen Economy (vue Conseil royal). null si Citizen Economy est absent. */
+    public static CompletableFuture<List<Company>> allCompanies() {
+        try {
+            Object cm = companyManager();
+            if (cm == null) return CompletableFuture.completedFuture(null);
+            Object council = councilActor();
+            Method m = findMethod(cm.getClass(), "listAll", 1);
+            CompletableFuture<?> f = (CompletableFuture<?>) m.invoke(cm, council);
+            return f.thenApply(list -> {
+                List<Company> out = new ArrayList<>();
+                for (Object c : (List<?>) list) {
+                    Object idObj = call(c, "id");
+                    long id = idObj instanceof Number num ? num.longValue() : -1;
+                    String mat = String.valueOf(call(c, "matricule")), name = String.valueOf(call(c, "name"));
+                    String sector = String.valueOf(call(c, "sector"));
+                    Object emb = call(c, "emblem");
+                    String emblem = emb == null ? "" : String.valueOf(emb);
+                    out.add(new Company(id, mat, name, sector, emblem, String.valueOf(call(c, "status")), detect(mat, name, sector, emblem)));
+                }
+                return out;
+            });
+        } catch (Throwable t) {
+            return CompletableFuture.failedFuture(t);
+        }
+    }
+
+    /** Membres actifs (patron, gerant, employes) d'une entreprise. */
+    public static CompletableFuture<List<Member>> members(long companyId) {
+        try {
+            Object rtEco = economy();
+            if (rtEco == null) return CompletableFuture.completedFuture(List.of());
+            Object em = rtEco.getClass().getField("employees").get(rtEco);
+            Method m = findMethod(em.getClass(), "members", 2);
+            CompletableFuture<?> f = (CompletableFuture<?>) m.invoke(em, councilActor(), companyId);
+            return f.thenApply(list -> {
+                List<Member> out = new ArrayList<>();
+                for (Object o : (List<?>) list) out.add(new Member(String.valueOf(call(o, "name")), String.valueOf(call(o, "role")), String.valueOf(call(o, "grade"))));
+                return out;
+            });
+        } catch (Throwable t) {
+            return CompletableFuture.failedFuture(t);
+        }
+    }
+
+    private static Object councilActor() throws Exception {
+        Class<?> actor = Class.forName("fr.citizen.economy.domain.Actor");
+        return actor.getMethod("council").invoke(null);
+    }
+
+    private static Method findMethod(Class<?> c, String name, int params) throws NoSuchMethodException {
+        for (Method m : c.getMethods()) if (m.getName().equals(name) && m.getParameterCount() == params) return m;
+        throw new NoSuchMethodException(c.getName() + "#" + name);
+    }
+
+    private static Object economy() throws Exception {
+        Class<?> rt;
+        try { rt = Class.forName("fr.citizen.economy.platform.EconomyRuntime"); }
+        catch (ClassNotFoundException e) { return null; }
+        Object cur = rt.getMethod("current").invoke(null);
+        return cur == null ? null : rt.getMethod("economy").invoke(cur);
     }
 
     private static Object call(Object o, String method) {

@@ -20,6 +20,8 @@ Tout le monde peut pêcher, chasser et tuer les animaux ; c'est la fabrication e
 ## Commandes
 - `/metiers` : voir ses entreprises et métiers
 - `/metiers regles` : liste des fabrications réservées
+- `/metiers statut` (admin) : vérifie toutes les entreprises (métier reconnu, emblème, entreprises inactives), le nombre d'entreprises actives par métier et le nombre d'objets/blocs trouvés par chaque règle
+- `/metiers statut <matricule>` (admin) : détail d'une entreprise (métier appliqué et pourquoi, membres, ce qui leur est ouvert)
 - `/metiers joueur <pseudo>` (admin)
 - `/metiers definir <matricule> <metier|aucun|auto>` (admin)
 - `/metiers test` (admin) : appliquer les règles à soi-même pour tester (les admins passent outre par défaut)
