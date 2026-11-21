@@ -34,6 +34,10 @@ public final class MetiersCommands {
                                         })
                                         .executes(MetiersCommands::define))))
                 .then(Commands.literal("regles").executes(MetiersCommands::rules))
+                .then(Commands.literal("statut").requires(s -> s.hasPermission(2))
+                        .executes(c -> { Status.overview(c.getSource()); return 1; })
+                        .then(Commands.argument("matricule", StringArgumentType.word())
+                                .executes(c -> { Status.detail(c.getSource(), StringArgumentType.getString(c, "matricule")); return 1; })))
                 .then(Commands.literal("test").requires(s -> s.hasPermission(2)).executes(MetiersCommands::test))
                 .then(Commands.literal("recharger").requires(s -> s.hasPermission(2)).executes(c -> {
                     MetiersConfig.load();

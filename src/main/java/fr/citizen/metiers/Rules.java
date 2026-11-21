@@ -41,19 +41,37 @@ public final class Rules {
     }
 
     private static Set<String> compute(Item item) {
-        ItemStack stack = item.getDefaultInstance();
-        String id = BuiltInRegistries.ITEM.getKey(item).toString();
         Set<String> out = new LinkedHashSet<>();
         for (MetiersConfig.Regle r : MetiersConfig.get().regles) {
             if (r.metiers == null || r.metiers.isEmpty()) continue;
-            if (r.exceptions != null && matchesAny(id, r.exceptions)) continue;
-            boolean hit = r.objets != null && matchesAny(id, r.objets);
-            if (!hit && r.categories != null) {
-                for (String c : r.categories) if (inCategory(c, item, stack, id)) { hit = true; break; }
-            }
-            if (hit) out.addAll(r.metiers);
+            if (ruleHits(r, item)) out.addAll(r.metiers);
         }
         return out.isEmpty() ? Collections.emptySet() : Collections.unmodifiableSet(out);
+    }
+
+    /** Cette regle reserve-t-elle cet objet ? */
+    public static boolean ruleHits(MetiersConfig.Regle r, Item item) {
+        ItemStack stack = item.getDefaultInstance();
+        String id = BuiltInRegistries.ITEM.getKey(item).toString();
+        if (r.exceptions != null && matchesAny(id, r.exceptions)) return false;
+        if (r.objets != null && matchesAny(id, r.objets)) return true;
+        if (r.categories != null) for (String c : r.categories) if (inCategory(c, item, stack, id)) return true;
+        return false;
+    }
+
+    /** Nombre d'objets du jeu (vanilla + mods installes) reserves par cette regle. */
+    public static int countItems(MetiersConfig.Regle r) {
+        int n = 0;
+        for (Item item : BuiltInRegistries.ITEM) if (ruleHits(r, item)) n++;
+        return n;
+    }
+
+    /** Nombre de blocs du jeu correspondant a cette regle de bloc. */
+    public static int countBlocks(MetiersConfig.RegleBloc r) {
+        if (r.blocs == null) return 0;
+        int n = 0;
+        for (Block b : BuiltInRegistries.BLOCK) if (matchesAny(BuiltInRegistries.BLOCK.getKey(b).toString(), r.blocs)) n++;
+        return n;
     }
 
     private static boolean inCategory(String cat, Item item, ItemStack stack, String id) {
