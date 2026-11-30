@@ -52,6 +52,18 @@ public final class MetiersConfig {
         }
     }
 
+    /** Parchemin de teleportation (vendu par les potionnistes). */
+    public static final class ParcheminConfig {
+        public List<String> metiers = new ArrayList<>(List.of("potionniste"));
+        public int utilisations = 25;
+        /** temps d'incantation sans bouger avant la teleportation */
+        public int incantationSecondes = 5;
+        /** delai entre deux teleportations */
+        public int delaiSecondes = 30;
+        /** [x, y, z] dans l'Overworld ; vide = point de spawn du monde */
+        public List<Double> destination = new ArrayList<>();
+    }
+
     public static final class Data {
         /** version du format (0 si absent du fichier -> regles ajoutees par migration) */
         public int version;
@@ -63,6 +75,7 @@ public final class MetiersConfig {
         public Map<String, String> entreprisesForcees = new LinkedHashMap<>();
         /** menus jamais bloques (classe Java, nom complet ou simple) */
         public List<String> menusIgnores = new ArrayList<>(List.of("net.minecraft.world.inventory.MerchantMenu"));
+        public ParcheminConfig parchemin = new ParcheminConfig();
     }
 
     private static volatile Data data = defaults();
@@ -83,6 +96,7 @@ public final class MetiersConfig {
                         if (d.blocs == null) d.blocs = new ArrayList<>();
                         if (d.entreprisesForcees == null) d.entreprisesForcees = new LinkedHashMap<>();
                         if (d.menusIgnores == null) d.menusIgnores = new ArrayList<>();
+                        if (d.parchemin == null) d.parchemin = new ParcheminConfig();
                         boolean changed = migrate(d);
                         data = d;
                         if (changed) save();
@@ -137,12 +151,16 @@ public final class MetiersConfig {
             d.version = 3;
             changed = true;
         }
+        if (d.version < 4) { // parchemin de teleportation : on ecrit ses reglages dans le fichier
+            d.version = 4;
+            changed = true;
+        }
         return changed;
     }
 
     static Data defaults() {
         Data d = new Data();
-        d.version = 3;
+        d.version = 4;
         d.blocs.add(forgeFurnaces());
         d.metiers.put("forgeron", new Metier("Forgeron", "forgeron", "forge", "armurier", "armure", "ferronn", "smith"));
         d.metiers.put("menuisier", new Metier("Menuisier", "menuisier", "menuiserie", "charpent", "ebenist", "bois"));
