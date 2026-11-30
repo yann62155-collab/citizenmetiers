@@ -5,7 +5,7 @@ Mod NeoForge **21.1.215** / Minecraft 1.21.1 pour le serveur RP Citizen. Seuls l
 | Métier | Réservé |
 |---|---|
 | Forgeron | Toutes les armures (vanilla + mods), beuglantes, cartons |
-| Menuisier | Beuglantes, colis/cartons, tout `citizenmenuiserie` (portes à clé, clés, outils) |
+| Menuisier | Beuglantes, colis/cartons, tout `citizenmenuiserie` (portes à clé, clés, outils, arcs), **tous les arcs et toutes les flèches** (vanilla + mods) |
 | Restaurant / Taverne | Toute nourriture (vanilla + mods) et `drinkbeer`, sauf les aliments crus (`*raw*`) ; fumoir, marmite, poêle, fourneau, planche à découper, feu de camp avec nourriture |
 | Poissonnier (+ Restaurant / Taverne) | Préparation et cuisson du poisson |
 | Potionniste | Potions, flèches à potion, totems, parchemin de téléportation ; alambic |

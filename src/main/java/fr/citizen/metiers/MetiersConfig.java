@@ -134,6 +134,11 @@ public final class MetiersConfig {
                 List.of("citizenforgerons:*", "citizenfonderie:*", "*fonderie*", "*forge_furnace*", "*smith*furnace*", "*forgeron*"), "toujours");
     }
 
+    /** Arcs (vanilla, mods et arcs de Citizen Menuiserie) et toutes les fleches : menuisier. */
+    static Regle bowsAndArrows() {
+        return new Regle("Arcs et flèches", List.of("menuisier"), List.of("arc", "fleche"), List.of(), List.of());
+    }
+
     /** Ajoute aux anciennes configs les regles apparues depuis. @return true si la config a change */
     static boolean migrate(Data d) {
         boolean changed = false;
@@ -155,12 +160,19 @@ public final class MetiersConfig {
             d.version = 4;
             changed = true;
         }
+        if (d.version < 5) { // arcs et fleches : reserves a la menuiserie
+            boolean present = false;
+            for (Regle r : d.regles) if (r != null && "Arcs et flèches".equals(r.nom)) present = true;
+            if (!present) d.regles.add(bowsAndArrows());
+            d.version = 5;
+            changed = true;
+        }
         return changed;
     }
 
     static Data defaults() {
         Data d = new Data();
-        d.version = 4;
+        d.version = 5;
         d.blocs.add(forgeFurnaces());
         d.metiers.put("forgeron", new Metier("Forgeron", "forgeron", "forge", "armurier", "armure", "ferronn", "smith"));
         d.metiers.put("menuisier", new Metier("Menuisier", "menuisier", "menuiserie", "charpent", "ebenist", "bois"));
@@ -171,6 +183,7 @@ public final class MetiersConfig {
 
         List<String> cuisiniers = List.of("restaurant", "taverne");
         d.regles.add(new Regle("Armures", List.of("forgeron"), List.of("armure"), List.of(), List.of()));
+        d.regles.add(bowsAndArrows());
         d.regles.add(new Regle("Beuglantes et cartons", List.of("forgeron", "menuisier"), List.of(),
                 List.of("hiboupostal:blank_beuglante", "hiboupostal:beuglante", "hiboupostal:parcel", "hiboupostal:sealed_parcel"), List.of()));
         d.regles.add(new Regle("Portes a cle, cles et outils de menuiserie", List.of("menuisier"), List.of(),

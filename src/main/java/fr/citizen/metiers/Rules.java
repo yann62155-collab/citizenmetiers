@@ -7,6 +7,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.item.ArrowItem;
+import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.PotionItem;
@@ -85,6 +87,10 @@ public final class Rules {
                 if (stack.is(ItemTags.FISHES) || stack.is(C_RAW_FISH) || stack.is(C_COOKED_FISH)) return true;
                 return stack.has(DataComponents.FOOD) && (path.contains("fish") || path.contains("cod") || path.contains("salmon")
                         || path.contains("sushi") || path.contains("poisson"));
+            case "arc", "arcs", "bow":
+                return item instanceof BowItem;
+            case "fleche", "fleches", "arrow":
+                return item instanceof ArrowItem;
             case "potion", "potions":
                 return item instanceof PotionItem || path.contains("potion");
             default:
