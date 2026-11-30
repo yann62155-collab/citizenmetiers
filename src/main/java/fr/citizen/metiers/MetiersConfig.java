@@ -33,6 +33,8 @@ public final class MetiersConfig {
         /** identifiants d'objets, joker * accepte (ex. "drinkbeer:*", "*totem*") */
         public List<String> objets = new ArrayList<>();
         public List<String> exceptions = new ArrayList<>();
+        /** objets marques par un mod Citizen : cle de custom_data (ex. "citizenrealisme_sac"), ou "cle=valeur" */
+        public List<String> donnees = new ArrayList<>();
         Regle() { }
         Regle(String nom, List<String> metiers, List<String> categories, List<String> objets, List<String> exceptions) {
             this.nom = nom; this.metiers = new ArrayList<>(metiers); this.categories = new ArrayList<>(categories);
@@ -139,6 +141,23 @@ public final class MetiersConfig {
         return new Regle("Arcs et flèches", List.of("menuisier"), List.of("arc", "fleche"), List.of(), List.of());
     }
 
+    /** Sacs (Sophisticated Backpacks + sacs de Citizen Realisme), tonneau et verre a biere DrinkBeer : menuisier. */
+    static Regle bagsAndBarrels() {
+        Regle r = new Regle("Sacs, tonneaux et verres à bière", List.of("menuisier"), List.of(),
+                List.of("sophisticatedbackpacks:*backpack", "drinkbeer:beer_barrel", "drinkbeer:empty_beer_mug"), List.of());
+        r.donnees = new ArrayList<>(List.of("citizenrealisme_sac"));
+        return r;
+    }
+
+    /** Le tonneau et le verre vide ne sont plus « nourriture » (taverne) mais menuiserie. */
+    static void excludeWoodworkFromFood(Data d) {
+        for (Regle r : d.regles) {
+            if (r == null || r.objets == null || !r.objets.contains("drinkbeer:*")) continue;
+            if (r.exceptions == null) r.exceptions = new ArrayList<>();
+            for (String id : List.of("drinkbeer:beer_barrel", "drinkbeer:empty_beer_mug")) if (!r.exceptions.contains(id)) r.exceptions.add(id);
+        }
+    }
+
     /** Ajoute aux anciennes configs les regles apparues depuis. @return true si la config a change */
     static boolean migrate(Data d) {
         boolean changed = false;
@@ -167,12 +186,20 @@ public final class MetiersConfig {
             d.version = 5;
             changed = true;
         }
+        if (d.version < 6) { // sacs, tonneaux et verres a biere : menuiserie
+            boolean present = false;
+            for (Regle r : d.regles) if (r != null && "Sacs, tonneaux et verres à bière".equals(r.nom)) present = true;
+            if (!present) d.regles.add(bagsAndBarrels());
+            excludeWoodworkFromFood(d);
+            d.version = 6;
+            changed = true;
+        }
         return changed;
     }
 
     static Data defaults() {
         Data d = new Data();
-        d.version = 5;
+        d.version = 6;
         d.blocs.add(forgeFurnaces());
         d.metiers.put("forgeron", new Metier("Forgeron", "forgeron", "forge", "armurier", "armure", "ferronn", "smith"));
         d.metiers.put("menuisier", new Metier("Menuisier", "menuisier", "menuiserie", "charpent", "ebenist", "bois"));
@@ -184,6 +211,7 @@ public final class MetiersConfig {
         List<String> cuisiniers = List.of("restaurant", "taverne");
         d.regles.add(new Regle("Armures", List.of("forgeron"), List.of("armure"), List.of(), List.of()));
         d.regles.add(bowsAndArrows());
+        d.regles.add(bagsAndBarrels());
         d.regles.add(new Regle("Beuglantes et cartons", List.of("forgeron", "menuisier"), List.of(),
                 List.of("hiboupostal:blank_beuglante", "hiboupostal:beuglante", "hiboupostal:parcel", "hiboupostal:sealed_parcel"), List.of()));
         d.regles.add(new Regle("Portes a cle, cles et outils de menuiserie", List.of("menuisier"), List.of(),
@@ -199,6 +227,7 @@ public final class MetiersConfig {
         d.blocs.add(new RegleBloc("Ustensiles de cuisine", cuisine, List.of("minecraft:smoker", "farmersdelight:cooking_pot",
                 "farmersdelight:skillet", "farmersdelight:stove", "farmersdelight:cutting_board", "drinkbeer:*"), "toujours"));
         d.blocs.add(new RegleBloc("Feux de camp", cuisine, List.of("minecraft:campfire", "minecraft:soul_campfire"), "nourriture_en_main"));
+        excludeWoodworkFromFood(d);
         return d;
     }
 

@@ -3,6 +3,8 @@ package fr.citizen.metiers;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
@@ -39,7 +41,34 @@ public final class Rules {
     /** Metiers autorises a produire cet objet ; ensemble vide = objet libre. */
     public static Set<String> allowedFor(ItemStack stack) {
         if (stack == null || stack.isEmpty()) return Collections.emptySet();
+        Set<String> marked = byCustomData(stack);
+        if (marked != null) return marked;
         return ITEM_CACHE.computeIfAbsent(stack.getItem(), Rules::compute);
+    }
+
+    /**
+     * Objets marques par un mod Citizen (custom_data) : les regles « donnees » priment sur l'objet de base
+     * (ex. la sacoche de Citizen Realisme est une armure de cheval en cuir, mais c'est un sac). null = pas concerne.
+     */
+    private static Set<String> byCustomData(ItemStack stack) {
+        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+        if (data == null) return null;
+        CompoundTag tag = data.copyTag();
+        Set<String> out = null;
+        for (MetiersConfig.Regle r : MetiersConfig.get().regles) {
+            if (r.donnees == null || r.donnees.isEmpty() || r.metiers == null || r.metiers.isEmpty()) continue;
+            for (String d : r.donnees) {
+                if (d == null || d.isBlank()) continue;
+                int eq = d.indexOf('=');
+                String key = eq < 0 ? d : d.substring(0, eq), value = eq < 0 ? null : d.substring(eq + 1);
+                if (!tag.contains(key)) continue;
+                if (value != null && !value.equals(tag.getString(key))) continue;
+                if (out == null) out = new LinkedHashSet<>();
+                out.addAll(r.metiers);
+                break;
+            }
+        }
+        return out == null ? null : Collections.unmodifiableSet(out);
     }
 
     private static Set<String> compute(Item item) {
