@@ -90,12 +90,15 @@ public final class Status {
         send(src, title("Règles"));
         for (MetiersConfig.Regle r : d.regles) {
             int count = Rules.countItems(r);
+            boolean marked = r.donnees != null && !r.donnees.isEmpty();
+            boolean good = count > 0 || marked;
             List<String> unknown = unknownMetiers(r.metiers);
-            MutableComponent l = (count > 0 && unknown.isEmpty() ? icon("✔ ", ChatFormatting.GREEN) : icon("⚠ ", ChatFormatting.YELLOW))
+            MutableComponent l = (good && unknown.isEmpty() ? icon("✔ ", ChatFormatting.GREEN) : icon("⚠ ", ChatFormatting.YELLOW))
                     .append(txt(r.nom + " : ", ChatFormatting.YELLOW))
-                    .append(txt(count + " objet(s) réservé(s)", count > 0 ? ChatFormatting.GOLD : ChatFormatting.RED))
+                    .append(txt(count + " objet(s) réservé(s)" + (marked ? " + objets Citizen marqués (" + String.join(", ", r.donnees) + ")" : ""),
+                            good ? ChatFormatting.GOLD : ChatFormatting.RED))
                     .append(txt(" → " + names(r.metiers), ChatFormatting.GRAY));
-            if (count == 0) l.append(txt("  ⚠ aucun objet trouvé (mod absent ou identifiant faux ?)", ChatFormatting.RED));
+            if (!good) l.append(txt("  ⚠ aucun objet trouvé (mod absent ou identifiant faux ?)", ChatFormatting.RED));
             if (!unknown.isEmpty()) l.append(txt("  ⚠ métier inconnu : " + String.join(", ", unknown), ChatFormatting.RED));
             send(src, l);
         }
