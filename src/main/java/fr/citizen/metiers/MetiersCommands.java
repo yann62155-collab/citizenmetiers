@@ -38,6 +38,9 @@ public final class MetiersCommands {
                         .executes(c -> { Status.overview(c.getSource()); return 1; })
                         .then(Commands.argument("matricule", StringArgumentType.word())
                                 .executes(c -> { Status.detail(c.getSource(), StringArgumentType.getString(c, "matricule")); return 1; })))
+                .then(Commands.literal("parchemin").requires(s -> s.hasPermission(2))
+                        .executes(c -> giveScroll(c, c.getSource().getPlayerOrException()))
+                        .then(Commands.argument("cible", EntityArgument.player()).executes(c -> giveScroll(c, EntityArgument.getPlayer(c, "cible")))))
                 .then(Commands.literal("test").requires(s -> s.hasPermission(2)).executes(MetiersCommands::test))
                 .then(Commands.literal("recharger").requires(s -> s.hasPermission(2)).executes(c -> {
                     MetiersConfig.load();
@@ -101,10 +104,19 @@ public final class MetiersCommands {
             src.sendSuccess(() -> Component.literal("• " + r.nom + " : ").withStyle(ChatFormatting.YELLOW)
                     .append(Component.literal(names(r.metiers)).withStyle(ChatFormatting.GOLD)), false);
         }
+        src.sendSuccess(() -> Component.literal("• Parchemin de téléportation : ").withStyle(ChatFormatting.YELLOW)
+                .append(Component.literal(names(new ArrayList<>(Parchemin.metiers()))).withStyle(ChatFormatting.GOLD)), false);
         for (MetiersConfig.RegleBloc r : MetiersConfig.get().blocs) {
             src.sendSuccess(() -> Component.literal("• " + r.nom + " (bloc) : ").withStyle(ChatFormatting.YELLOW)
                     .append(Component.literal(names(r.metiers)).withStyle(ChatFormatting.GOLD)), false);
         }
+        return 1;
+    }
+
+    private static int giveScroll(CommandContext<CommandSourceStack> c, ServerPlayer target) {
+        net.minecraft.world.item.ItemStack st = Parchemin.create();
+        if (!target.getInventory().add(st)) target.drop(st, false);
+        c.getSource().sendSuccess(() -> gold("Parchemin de téléportation donné à " + target.getGameProfile().getName() + "."), true);
         return 1;
     }
 

@@ -25,7 +25,15 @@ public final class CitizenMetiers {
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent e) -> {
             if (e.getEntity() instanceof ServerPlayer sp) Jobs.refresh(sp.getUUID());
         });
-        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> Jobs.forget(e.getEntity().getUUID()));
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> {
+            Jobs.forget(e.getEntity().getUUID());
+            Parchemin.forget(e.getEntity().getUUID());
+        });
+        NeoForge.EVENT_BUS.addListener(Parchemin::onRightClickItem);
+        NeoForge.EVENT_BUS.addListener(Parchemin::onDamage);
+        NeoForge.EVENT_BUS.addListener(Parchemin::onAnvil);
+        NeoForge.EVENT_BUS.addListener(Parchemin::onGrindstone);
+        NeoForge.EVENT_BUS.addListener(Parchemin::onServerTick);
         NeoForge.EVENT_BUS.addListener((PlayerInteractEvent.RightClickBlock e) -> Guard.onRightClickBlock(e));
         LOGGER.info("Citizen Metiers charge.");
     }

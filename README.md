@@ -8,8 +8,17 @@ Mod NeoForge **21.1.215** / Minecraft 1.21.1 pour le serveur RP Citizen. Seuls l
 | Menuisier | Beuglantes, colis/cartons, tout `citizenmenuiserie` (portes à clé, clés, outils) |
 | Restaurant / Taverne | Toute nourriture (vanilla + mods) et `drinkbeer`, sauf les aliments crus (`*raw*`) ; fumoir, marmite, poêle, fourneau, planche à découper, feu de camp avec nourriture |
 | Poissonnier (+ Restaurant / Taverne) | Préparation et cuisson du poisson |
-| Potionniste | Potions, flèches à potion, totems ; alambic |
+| Potionniste | Potions, flèches à potion, totems, parchemin de téléportation ; alambic |
 | Banque | Aucune restriction |
+
+## Parchemin de téléportation (potionniste)
+Seuls les potionnistes peuvent le fabriquer : les autres joueurs doivent l'**acheter chez un potionniste**.
+- Recette (établi) : poudre de glowstone en haut, perle de l'Ender – papier – perle de l'Ender au milieu, lapis-lazuli en bas.
+- Clic droit : 5 s d'incantation sans bouger ni être blessé, puis téléportation au **spawn du monde** (depuis n'importe quelle dimension).
+- **25 téléportations** par parchemin (barre d'usure + « Utilisations restantes » dans la description), puis il se consume. 30 s entre deux téléportations.
+- Ne se répare pas et ne se combine pas (enclume, meule). C'est un papier vanilla marqué : aucun mod à installer chez les joueurs, marche aussi sur console.
+- Admin : `/metiers parchemin [joueur]` pour en donner un.
+- Réglages dans `config/citizenmetiers.json` → `parchemin` : métiers, temps d'incantation, délai, destination `[x, y, z]` (vide = spawn du monde).
 
 Tout le monde peut pêcher, chasser et tuer les animaux ; c'est la fabrication et la cuisson qui sont réservées.
 
@@ -24,6 +33,7 @@ Tout le monde peut pêcher, chasser et tuer les animaux ; c'est la fabrication e
 - `/metiers statut <matricule>` (admin) : détail d'une entreprise (métier appliqué et pourquoi, membres, ce qui leur est ouvert)
 - `/metiers joueur <pseudo>` (admin)
 - `/metiers definir <matricule> <metier|aucun|auto>` (admin)
+- `/metiers parchemin [joueur]` (admin) : donner un parchemin de téléportation
 - `/metiers test` (admin) : appliquer les règles à soi-même pour tester (les admins passent outre par défaut)
 - `/metiers recharger` (admin)
 

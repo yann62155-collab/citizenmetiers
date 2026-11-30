@@ -1,0 +1,43 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "group": "citizenmetiers_parchemin",
+  "pattern": [
+    " G ",
+    "EPE",
+    " L "
+  ],
+  "key": {
+    "G": {
+      "item": "minecraft:glowstone_dust"
+    },
+    "E": {
+      "item": "minecraft:ender_pearl"
+    },
+    "P": {
+      "item": "minecraft:paper"
+    },
+    "L": {
+      "item": "minecraft:lapis_lazuli"
+    }
+  },
+  "result": {
+    "id": "minecraft:paper",
+    "count": 1,
+    "components": {
+      "minecraft:custom_data": "{citizenmetiers:\"parchemin_teleportation\"}",
+      "minecraft:max_stack_size": 1,
+      "minecraft:max_damage": 25,
+      "minecraft:damage": 0,
+      "minecraft:custom_name": "{\"text\": \"Parchemin de téléportation\", \"italic\": false, \"color\": \"light_purple\"}",
+      "minecraft:rarity": "rare",
+      "minecraft:enchantment_glint_override": true,
+      "minecraft:lore": [
+        "{\"text\": \"Vendu par les potionnistes du royaume\", \"italic\": false, \"color\": \"dark_purple\"}",
+        "{\"text\": \"Clic droit : téléportation au spawn\", \"italic\": false, \"color\": \"gray\"}",
+        "{\"text\": \"Restez immobile pendant l'incantation\", \"italic\": false, \"color\": \"gray\"}",
+        "{\"text\": \"Utilisations restantes : 25/25\", \"italic\": false, \"color\": \"gold\"}"
+      ]
+    }
+  }
+}

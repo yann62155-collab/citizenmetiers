@@ -71,7 +71,7 @@ public final class Guard {
     }
 
     private static boolean denied(ServerPlayer sp, ItemStack stack, String verbe) {
-        Set<String> allowed = Rules.allowedFor(stack);
+        Set<String> allowed = Parchemin.isScroll(stack) ? Parchemin.metiers() : Rules.allowedFor(stack);
         if (allowed.isEmpty()) return false;
         Set<String> mine = Jobs.of(sp.getUUID());
         if (mine == null) return false; // Citizen Economy absent : on ne bloque personne
