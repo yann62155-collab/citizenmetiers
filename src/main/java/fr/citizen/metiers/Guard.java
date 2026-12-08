@@ -10,6 +10,10 @@ import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.entity.Entity;
+import net.neoforged.neoforge.event.entity.EntityMountEvent;
+import net.neoforged.neoforge.event.level.BlockEvent;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 
@@ -50,6 +54,12 @@ public final class Guard {
     public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock e) {
         if (e.getLevel().isClientSide() || !(e.getEntity() instanceof ServerPlayer sp) || bypass(sp)) return;
         BlockState state = e.getLevel().getBlockState(e.getPos());
+        // mods reserves (Create...) : le bloc vise ou l'objet en main
+        if (modDenied(sp, ns(BuiltInRegistries.BLOCK.getKey(state.getBlock())), "utiliser ce bloc")
+                || modDenied(sp, ns(BuiltInRegistries.ITEM.getKey(e.getItemStack().getItem())), "utiliser cet objet", e.getItemStack())) {
+            e.setCanceled(true);
+            return;
+        }
         MetiersConfig.RegleBloc rule = Rules.blockRule(state.getBlock());
         if (rule == null) return;
         if ("nourriture_en_main".equalsIgnoreCase(rule.mode)) {
@@ -62,6 +72,59 @@ public final class Guard {
         e.setCanceled(true);
         tell(sp, Set.copyOf(rule.metiers), "utiliser ce bloc");
     }
+
+    // ---------- mods entiers reserves (Create, Create Aeronautics, Immersive Aircraft...) ----------
+
+    public static void onRightClickItem(PlayerInteractEvent.RightClickItem e) {
+        if (e.getLevel().isClientSide() || !(e.getEntity() instanceof ServerPlayer sp) || bypass(sp)) return;
+        ItemStack held = e.getItemStack();
+        if (modDenied(sp, ns(BuiltInRegistries.ITEM.getKey(held.getItem())), "utiliser cet objet", held)) e.setCanceled(true);
+    }
+
+    public static void onEntityInteract(PlayerInteractEvent.EntityInteract e) {
+        if (e.getLevel().isClientSide() || !(e.getEntity() instanceof ServerPlayer sp) || bypass(sp)) return;
+        if (entityDenied(sp, e.getTarget(), e.getItemStack())) e.setCanceled(true);
+    }
+
+    public static void onEntityInteractSpecific(PlayerInteractEvent.EntityInteractSpecific e) {
+        if (e.getLevel().isClientSide() || !(e.getEntity() instanceof ServerPlayer sp) || bypass(sp)) return;
+        if (entityDenied(sp, e.getTarget(), e.getItemStack())) e.setCanceled(true);
+    }
+
+    /** Poser un bloc d'un mod reserve. */
+    public static void onPlace(BlockEvent.EntityPlaceEvent e) {
+        if (!(e.getEntity() instanceof ServerPlayer sp) || bypass(sp)) return;
+        if (modDenied(sp, ns(BuiltInRegistries.BLOCK.getKey(e.getPlacedBlock().getBlock())), "poser ce bloc")) e.setCanceled(true);
+    }
+
+    /** Monter dans un vehicule (avion, dirigeable, siege ou train Create...). */
+    public static void onMount(EntityMountEvent e) {
+        if (!e.isMounting() || !(e.getEntityMounting() instanceof ServerPlayer sp) || bypass(sp)) return;
+        Entity v = e.getEntityBeingMounted();
+        if (v == null) return;
+        if (modDenied(sp, ns(BuiltInRegistries.ENTITY_TYPE.getKey(v.getType())), "monter dans ce véhicule")) e.setCanceled(true);
+    }
+
+    private static boolean entityDenied(ServerPlayer sp, Entity target, ItemStack held) {
+        if (target != null && modDenied(sp, ns(BuiltInRegistries.ENTITY_TYPE.getKey(target.getType())), "utiliser ce véhicule")) return true;
+        return held != null && !held.isEmpty() && modDenied(sp, ns(BuiltInRegistries.ITEM.getKey(held.getItem())), "utiliser cet objet", held);
+    }
+
+    private static boolean modDenied(ServerPlayer sp, String namespace, String action) { return modDenied(sp, namespace, action, null); }
+
+    private static boolean modDenied(ServerPlayer sp, String namespace, String action, ItemStack held) {
+        if (held != null && held.isEmpty()) return false;
+        if (held != null && held.has(DataComponents.FOOD)) return false; // manger un aliment de Create reste libre
+        MetiersConfig.RegleMod rule = Rules.modRule(namespace);
+        if (rule == null) return false;
+        Set<String> mine = Jobs.of(sp.getUUID());
+        if (mine == null) return false; // Citizen Economy absent : on ne bloque personne
+        for (String m : rule.metiers) if (mine.contains(m)) return false;
+        tell(sp, new java.util.LinkedHashSet<>(rule.metiers), action);
+        return true;
+    }
+
+    private static String ns(net.minecraft.resources.ResourceLocation id) { return id == null ? null : id.getNamespace(); }
 
     /** Sortie de fabrication : hors inventaire du joueur et on ne peut pas y deposer d'objet. */
     private static boolean isOutput(Slot slot) {

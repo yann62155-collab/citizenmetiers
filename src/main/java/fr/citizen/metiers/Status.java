@@ -88,6 +88,20 @@ public final class Status {
         }
 
         send(src, title("Règles"));
+        for (MetiersConfig.RegleMod r : d.modsReserves) {
+            int count = Rules.countModItems(r);
+            List<String> present = new ArrayList<>(), absent = new ArrayList<>();
+            if (r.mods != null) for (String m : r.mods) (net.neoforged.fml.ModList.get().isLoaded(m) ? present : absent).add(m);
+            List<String> unknown = unknownMetiers(r.metiers);
+            MutableComponent l = (!present.isEmpty() && unknown.isEmpty() ? icon("✔ ", ChatFormatting.GREEN) : icon("⚠ ", ChatFormatting.YELLOW))
+                    .append(txt(r.nom + " (mods) : ", ChatFormatting.YELLOW))
+                    .append(txt(count + " objet(s), mods installés : " + (present.isEmpty() ? "aucun" : String.join(", ", present)),
+                            present.isEmpty() ? ChatFormatting.RED : ChatFormatting.GOLD))
+                    .append(txt(" → " + names(r.metiers), ChatFormatting.GRAY));
+            if (!absent.isEmpty()) l.append(txt("  (absents : " + String.join(", ", absent) + ")", ChatFormatting.DARK_GRAY));
+            if (!unknown.isEmpty()) l.append(txt("  ⚠ métier inconnu : " + String.join(", ", unknown), ChatFormatting.RED));
+            send(src, l);
+        }
         for (MetiersConfig.Regle r : d.regles) {
             int count = Rules.countItems(r);
             boolean marked = r.donnees != null && !r.donnees.isEmpty();
@@ -161,6 +175,7 @@ public final class Status {
         List<String> out = new ArrayList<>();
         for (MetiersConfig.Regle r : MetiersConfig.get().regles) if (r.metiers != null && r.metiers.contains(metier)) out.add(r.nom);
         for (MetiersConfig.RegleBloc r : MetiersConfig.get().blocs) if (r.metiers != null && r.metiers.contains(metier)) out.add(r.nom);
+        for (MetiersConfig.RegleMod r : MetiersConfig.get().modsReserves) if (r.metiers != null && r.metiers.contains(metier)) out.add(r.nom);
         return out;
     }
 

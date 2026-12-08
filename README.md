@@ -8,6 +8,7 @@ Mod NeoForge **21.1.215** / Minecraft 1.21.1 pour le serveur RP Citizen. Seuls l
 | Menuisier | Beuglantes, colis/cartons, tout `citizenmenuiserie` (portes à clé, clés, outils, arcs), **tous les arcs et toutes les flèches** (vanilla + mods), sacs (Sophisticated Backpacks + sacoche et sac à dos de Citizen Réalisme), tonneau à bière et verre à bière vide (DrinkBeer) |
 | Restaurant / Taverne | Toute nourriture (vanilla + mods) et `drinkbeer`, sauf les aliments crus (`*raw*`) ; fumoir, marmite, poêle, fourneau, planche à découper, feu de camp avec nourriture |
 | Poissonnier (+ Restaurant / Taverne) | Préparation et cuisson du poisson |
+| Concessionnaire (emblème CON) | Tout Create (+ Create New Age, Create Crafts & Additions), Create Aeronautics et Immersive Aircraft : fabriquer, poser, utiliser les blocs et objets, monter dans les véhicules (manger les aliments de Create reste libre) |
 | Potionniste | Potions, flèches à potion, totems, parchemin de téléportation ; alambic |
 | Banque | Aucune restriction |
 
