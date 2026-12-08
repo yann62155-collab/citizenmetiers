@@ -106,6 +106,10 @@ public final class MetiersCommands {
         }
         src.sendSuccess(() -> Component.literal("• Parchemin de téléportation : ").withStyle(ChatFormatting.YELLOW)
                 .append(Component.literal(names(new ArrayList<>(Parchemin.metiers()))).withStyle(ChatFormatting.GOLD)), false);
+        for (MetiersConfig.RegleMod r : MetiersConfig.get().modsReserves) {
+            src.sendSuccess(() -> Component.literal("• " + r.nom + " (mods " + String.join(", ", r.mods) + " : fabriquer, poser, utiliser, piloter) : ").withStyle(ChatFormatting.YELLOW)
+                    .append(Component.literal(names(r.metiers)).withStyle(ChatFormatting.GOLD)), false);
+        }
         for (MetiersConfig.RegleBloc r : MetiersConfig.get().blocs) {
             src.sendSuccess(() -> Component.literal("• " + r.nom + " (bloc) : ").withStyle(ChatFormatting.YELLOW)
                     .append(Component.literal(names(r.metiers)).withStyle(ChatFormatting.GOLD)), false);

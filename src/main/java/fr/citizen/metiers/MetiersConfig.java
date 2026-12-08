@@ -66,6 +66,18 @@ public final class MetiersConfig {
         public List<Double> destination = new ArrayList<>();
     }
 
+    /** Mod entier reserve : fabriquer, poser, utiliser ses blocs/objets, monter dans ses vehicules. */
+    public static final class RegleMod {
+        public String nom;
+        public List<String> metiers = new ArrayList<>();
+        /** identifiants de mods (namespace), ex. "create", "immersive_aircraft" */
+        public List<String> mods = new ArrayList<>();
+        RegleMod() { }
+        RegleMod(String nom, List<String> metiers, List<String> mods) {
+            this.nom = nom; this.metiers = new ArrayList<>(metiers); this.mods = new ArrayList<>(mods);
+        }
+    }
+
     public static final class Data {
         /** version du format (0 si absent du fichier -> regles ajoutees par migration) */
         public int version;
@@ -73,6 +85,8 @@ public final class MetiersConfig {
         public Map<String, Metier> metiers = new LinkedHashMap<>();
         public List<Regle> regles = new ArrayList<>();
         public List<RegleBloc> blocs = new ArrayList<>();
+        /** mods entiers reserves a un metier (Create, Aeronautics, Immersive Aircraft -> concessionnaire) */
+        public List<RegleMod> modsReserves = new ArrayList<>();
         /** matricule (E-0003) -> id de metier, ou "aucun" */
         public Map<String, String> entreprisesForcees = new LinkedHashMap<>();
         /** menus jamais bloques (classe Java, nom complet ou simple) */
@@ -96,6 +110,7 @@ public final class MetiersConfig {
                         if (d.metiers == null) d.metiers = new LinkedHashMap<>();
                         if (d.regles == null) d.regles = new ArrayList<>();
                         if (d.blocs == null) d.blocs = new ArrayList<>();
+                        if (d.modsReserves == null) d.modsReserves = new ArrayList<>();
                         if (d.entreprisesForcees == null) d.entreprisesForcees = new LinkedHashMap<>();
                         if (d.menusIgnores == null) d.menusIgnores = new ArrayList<>();
                         if (d.parchemin == null) d.parchemin = new ParcheminConfig();
@@ -158,6 +173,16 @@ public final class MetiersConfig {
         }
     }
 
+    static Metier concessionnaire() {
+        return new Metier("Concessionnaire", "concessionnaire", "concession", "garage", "aeronaut", "aviat", "mecani", "ingenieur", "vehicule");
+    }
+
+    /** Create (et ses extensions), Create Aeronautics, Immersive Aircraft : reserves au concessionnaire. */
+    static RegleMod vehicleMods() {
+        return new RegleMod("Create et véhicules", List.of("concessionnaire"), List.of(
+                "create", "create_new_age", "createaddition", "aeronautics", "simulated", "offroad", "immersive_aircraft"));
+    }
+
     /** Ajoute aux anciennes configs les regles apparues depuis. @return true si la config a change */
     static boolean migrate(Data d) {
         boolean changed = false;
@@ -194,12 +219,21 @@ public final class MetiersConfig {
             d.version = 6;
             changed = true;
         }
+        if (d.version < 7) { // concessionnaire : Create, Create Aeronautics, Immersive Aircraft
+            if (d.modsReserves == null) d.modsReserves = new ArrayList<>();
+            if (!d.metiers.containsKey("concessionnaire")) d.metiers.put("concessionnaire", concessionnaire());
+            boolean present = false;
+            for (RegleMod r : d.modsReserves) if (r != null && "Create et véhicules".equals(r.nom)) present = true;
+            if (!present) d.modsReserves.add(vehicleMods());
+            d.version = 7;
+            changed = true;
+        }
         return changed;
     }
 
     static Data defaults() {
         Data d = new Data();
-        d.version = 6;
+        d.version = 7;
         d.blocs.add(forgeFurnaces());
         d.metiers.put("forgeron", new Metier("Forgeron", "forgeron", "forge", "armurier", "armure", "ferronn", "smith"));
         d.metiers.put("menuisier", new Metier("Menuisier", "menuisier", "menuiserie", "charpent", "ebenist", "bois"));
@@ -207,6 +241,8 @@ public final class MetiersConfig {
         d.metiers.put("taverne", new Metier("Taverne", "taverne", "tavern", "auberge", "brasserie"));
         d.metiers.put("potionniste", new Metier("Potionniste", "potion", "alchim", "apothic", "herbor"));
         d.metiers.put("poissonnier", new Metier("Poissonnier", "poisson", "pecheur", "peche", "poissonn"));
+        d.metiers.put("concessionnaire", concessionnaire());
+        d.modsReserves.add(vehicleMods());
 
         List<String> cuisiniers = List.of("restaurant", "taverne");
         d.regles.add(new Regle("Armures", List.of("forgeron"), List.of("armure"), List.of(), List.of()));

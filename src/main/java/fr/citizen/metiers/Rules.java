@@ -77,6 +77,8 @@ public final class Rules {
             if (r.metiers == null || r.metiers.isEmpty()) continue;
             if (ruleHits(r, item)) out.addAll(r.metiers);
         }
+        MetiersConfig.RegleMod mod = modRule(BuiltInRegistries.ITEM.getKey(item).getNamespace());
+        if (mod != null) out.addAll(mod.metiers);
         return out.isEmpty() ? Collections.emptySet() : Collections.unmodifiableSet(out);
     }
 
@@ -125,6 +127,23 @@ public final class Rules {
             default:
                 return false;
         }
+    }
+
+    /** Regle « mod reserve » pour ce mod (namespace), ou null. */
+    public static MetiersConfig.RegleMod modRule(String namespace) {
+        if (namespace == null) return null;
+        for (MetiersConfig.RegleMod r : MetiersConfig.get().modsReserves) {
+            if (r == null || r.mods == null || r.metiers == null || r.metiers.isEmpty()) continue;
+            for (String m : r.mods) if (m != null && m.equalsIgnoreCase(namespace)) return r;
+        }
+        return null;
+    }
+
+    /** Nombre d'objets du jeu appartenant aux mods de cette regle. */
+    public static int countModItems(MetiersConfig.RegleMod r) {
+        int n = 0;
+        for (Item item : BuiltInRegistries.ITEM) if (modRule(BuiltInRegistries.ITEM.getKey(item).getNamespace()) == r) n++;
+        return n;
     }
 
     /** Regle de bloc applicable a ce bloc, ou null. */
