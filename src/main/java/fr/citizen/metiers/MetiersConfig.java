@@ -180,7 +180,13 @@ public final class MetiersConfig {
     /** Create (et ses extensions), Create Aeronautics, Immersive Aircraft : reserves au concessionnaire. */
     static RegleMod vehicleMods() {
         return new RegleMod("Create et véhicules", List.of("concessionnaire"), List.of(
-                "create", "create_new_age", "createaddition", "aeronautics", "simulated", "offroad", "immersive_aircraft"));
+                "create", "create_new_age", "createaddition", "aeronautics", "simulated", "offroad"));
+    }
+
+    /** Les objets Immersive Aircraft restent fabriquables uniquement par le concessionnaire, sans bloquer leur utilisation. */
+    static Regle aircraftCrafting() {
+        return new Regle("Fabrication Immersive Aircraft", List.of("concessionnaire"), List.of(),
+                List.of("immersive_aircraft:*"), List.of());
     }
 
     /** Ajoute aux anciennes configs les regles apparues depuis. @return true si la config a change */
@@ -225,7 +231,21 @@ public final class MetiersConfig {
             boolean present = false;
             for (RegleMod r : d.modsReserves) if (r != null && "Create et véhicules".equals(r.nom)) present = true;
             if (!present) d.modsReserves.add(vehicleMods());
-            d.version = 7;
+            d.version = 8;
+            changed = true;
+        }
+        if (d.version < 8) { // Immersive Aircraft : fabrication concessionnaire, utilisation libre pour tous
+            if (d.modsReserves != null) {
+                for (RegleMod r : d.modsReserves) {
+                    if (r != null && "Create et véhicules".equals(r.nom) && r.mods != null) {
+                        r.mods.removeIf(m -> m != null && "immersive_aircraft".equalsIgnoreCase(m));
+                    }
+                }
+            }
+            boolean present = false;
+            for (Regle r : d.regles) if (r != null && "Fabrication Immersive Aircraft".equals(r.nom)) present = true;
+            if (!present) d.regles.add(aircraftCrafting());
+            d.version = 8;
             changed = true;
         }
         return changed;
@@ -248,6 +268,7 @@ public final class MetiersConfig {
         d.regles.add(new Regle("Armures", List.of("forgeron"), List.of("armure"), List.of(), List.of()));
         d.regles.add(bowsAndArrows());
         d.regles.add(bagsAndBarrels());
+        d.regles.add(aircraftCrafting());
         d.regles.add(new Regle("Beuglantes et cartons", List.of("forgeron", "menuisier"), List.of(),
                 List.of("hiboupostal:blank_beuglante", "hiboupostal:beuglante", "hiboupostal:parcel", "hiboupostal:sealed_parcel"), List.of()));
         d.regles.add(new Regle("Portes a cle, cles et outils de menuiserie", List.of("menuisier"), List.of(),
