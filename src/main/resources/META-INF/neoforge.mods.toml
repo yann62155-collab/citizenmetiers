@@ -4,7 +4,7 @@ license = "All Rights Reserved"
 
 [[mods]]
 modId = "citizenmetiers"
-version = "1.7.0"
+version = "1.8.0"
 displayName = "Citizen Metiers"
 logoFile = "logo.png"
 authors = "Citizen"

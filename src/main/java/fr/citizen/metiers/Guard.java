@@ -54,8 +54,10 @@ public final class Guard {
     public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock e) {
         if (e.getLevel().isClientSide() || !(e.getEntity() instanceof ServerPlayer sp) || bypass(sp)) return;
         BlockState state = e.getLevel().getBlockState(e.getPos());
-        // mods reserves (Create...) : le bloc vise ou l'objet en main
-        if (modDenied(sp, ns(BuiltInRegistries.BLOCK.getKey(state.getBlock())), "utiliser ce bloc")
+        // mods reserves (Create...) : le bloc vise ou l'objet en main ; s'asseoir sur un siege reste libre pour tous
+        net.minecraft.resources.ResourceLocation blockId = BuiltInRegistries.BLOCK.getKey(state.getBlock());
+        boolean sitting = isSeat(blockId) && e.getItemStack().isEmpty();
+        if ((!sitting && modDenied(sp, ns(blockId), "utiliser ce bloc"))
                 || modDenied(sp, ns(BuiltInRegistries.ITEM.getKey(e.getItemStack().getItem())), "utiliser cet objet", e.getItemStack())) {
             e.setCanceled(true);
             return;
@@ -97,16 +99,25 @@ public final class Guard {
         if (modDenied(sp, ns(BuiltInRegistries.BLOCK.getKey(e.getPlacedBlock().getBlock())), "poser ce bloc")) e.setCanceled(true);
     }
 
-    /** Monter dans un vehicule (avion, dirigeable, siege ou train Create...). */
+    /**
+     * Monter dans un vehicule (avion, dirigeable, siege ou train Create...) : libre pour tous.
+     * Seuls la fabrication, la pose et les objets en main restent reserves au metier.
+     */
     public static void onMount(EntityMountEvent e) {
-        if (!e.isMounting() || !(e.getEntityMounting() instanceof ServerPlayer sp) || bypass(sp)) return;
-        Entity v = e.getEntityBeingMounted();
-        if (v == null) return;
-        if (modDenied(sp, ns(BuiltInRegistries.ENTITY_TYPE.getKey(v.getType())), "monter dans ce véhicule")) e.setCanceled(true);
+        // volontairement rien : tout le monde peut monter et s'asseoir
+    }
+
+    /** Sieges (Create et autres mods) : on peut toujours s'y asseoir. */
+    private static boolean isSeat(net.minecraft.resources.ResourceLocation id) {
+        if (id == null) return false;
+        String p = id.getPath();
+        return p.contains("seat") || p.contains("chair") || p.contains("bench") || p.contains("stool");
     }
 
     private static boolean entityDenied(ServerPlayer sp, Entity target, ItemStack held) {
-        if (target != null && modDenied(sp, ns(BuiltInRegistries.ENTITY_TYPE.getKey(target.getType())), "utiliser ce véhicule")) return true;
+        // main vide : monter, s'asseoir, piloter un vehicule d'un mod reserve reste libre
+        if (target != null && held != null && !held.isEmpty()
+                && modDenied(sp, ns(BuiltInRegistries.ENTITY_TYPE.getKey(target.getType())), "utiliser ce véhicule")) return true;
         return held != null && !held.isEmpty() && modDenied(sp, ns(BuiltInRegistries.ITEM.getKey(held.getItem())), "utiliser cet objet", held);
     }
 
