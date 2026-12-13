@@ -9,7 +9,7 @@ Mod NeoForge **21.1.215** / Minecraft 1.21.1 pour le serveur RP Citizen. Seuls l
 | Restaurant / Taverne | Toute nourriture (vanilla + mods) et `drinkbeer`, sauf les aliments crus (`*raw*`) ; fumoir, marmite, poêle, fourneau, planche à découper, feu de camp avec nourriture |
 | Poissonnier (+ Restaurant / Taverne) | Préparation et cuisson du poisson |
 | Concessionnaire (emblème CON) | Tout Create (+ Create New Age, Create Crafts & Additions) et Create Aeronautics : fabriquer, poser, utiliser les blocs et objets, monter dans les véhicules. Immersive Aircraft : **fabrication uniquement** réservée au concessionnaire ; tous les joueurs peuvent utiliser, placer et piloter les avions. (Manger les aliments de Create reste libre.) |
-| Potionniste | Potions, flèches à potion, totems, parchemin de téléportation ; alambic |
+| Potionniste | Potions, flèches à potion, totems, parchemin de téléportation, poudre de téléportation des statues guides (Citizen Statues) ; alambic |
 | Banque | Aucune restriction |
 
 ## Parchemin de téléportation (potionniste)
