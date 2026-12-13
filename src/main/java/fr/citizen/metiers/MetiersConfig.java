@@ -157,6 +157,12 @@ public final class MetiersConfig {
     }
 
     /** Sacs (Sophisticated Backpacks + sacs de Citizen Realisme), tonneau et verre a biere DrinkBeer : menuisier. */
+    /** Tout Macaw's Furniture et tout Sophisticated Storage : fabrication reservee au menuisier. */
+    static Regle furnitureAndStorage() {
+        return new Regle("Meubles et rangements", List.of("menuisier"), List.of(),
+                List.of("mcwfurnitures:*", "sophisticatedstorage:*"), List.of());
+    }
+
     static Regle bagsAndBarrels() {
         Regle r = new Regle("Sacs, tonneaux et verres à bière", List.of("menuisier"), List.of(),
                 List.of("sophisticatedbackpacks:*backpack", "drinkbeer:beer_barrel", "drinkbeer:empty_beer_mug"), List.of());
@@ -248,6 +254,13 @@ public final class MetiersConfig {
             d.version = 8;
             changed = true;
         }
+        if (d.version < 9) { // Macaw's Furniture et Sophisticated Storage : fabrication menuiserie
+            boolean present = false;
+            for (Regle r : d.regles) if (r != null && "Meubles et rangements".equals(r.nom)) present = true;
+            if (!present) d.regles.add(furnitureAndStorage());
+            d.version = 9;
+            changed = true;
+        }
         return changed;
     }
 
@@ -285,6 +298,7 @@ public final class MetiersConfig {
                 "farmersdelight:skillet", "farmersdelight:stove", "farmersdelight:cutting_board", "drinkbeer:*"), "toujours"));
         d.blocs.add(new RegleBloc("Feux de camp", cuisine, List.of("minecraft:campfire", "minecraft:soul_campfire"), "nourriture_en_main"));
         excludeWoodworkFromFood(d);
+        migrate(d); // regles ajoutees depuis la version 7
         return d;
     }
 

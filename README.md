@@ -5,7 +5,7 @@ Mod NeoForge **21.1.215** / Minecraft 1.21.1 pour le serveur RP Citizen. Seuls l
 | Métier | Réservé |
 |---|---|
 | Forgeron | Toutes les armures (vanilla + mods), beuglantes, cartons |
-| Menuisier | Beuglantes, colis/cartons, tout `citizenmenuiserie` (portes à clé, clés, outils, arcs), **tous les arcs et toutes les flèches** (vanilla + mods), sacs (Sophisticated Backpacks + sacoche et sac à dos de Citizen Réalisme), tonneau à bière et verre à bière vide (DrinkBeer) |
+| Menuisier | Beuglantes, colis/cartons, tout `citizenmenuiserie` (portes à clé, clés, outils, arcs), **tous les arcs et toutes les flèches** (vanilla + mods), sacs (Sophisticated Backpacks + sacoche et sac à dos de Citizen Réalisme), tonneau à bière et verre à bière vide (DrinkBeer), tout Macaw's Furniture et tout Sophisticated Storage |
 | Restaurant / Taverne | Toute nourriture (vanilla + mods) et `drinkbeer`, sauf les aliments crus (`*raw*`) ; fumoir, marmite, poêle, fourneau, planche à découper, feu de camp avec nourriture |
 | Poissonnier (+ Restaurant / Taverne) | Préparation et cuisson du poisson |
 | Concessionnaire (emblème CON) | Tout Create (+ Create New Age, Create Crafts & Additions) et Create Aeronautics : fabriquer, poser, utiliser les blocs et objets, monter dans les véhicules. Immersive Aircraft : **fabrication uniquement** réservée au concessionnaire ; tous les joueurs peuvent utiliser, placer et piloter les avions. (Manger les aliments de Create reste libre.) |
