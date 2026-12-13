@@ -261,6 +261,14 @@ public final class MetiersConfig {
             d.version = 9;
             changed = true;
         }
+        if (d.version < 10) { // poudre de teleportation des statues guides : potionniste
+            boolean present = false;
+            for (Regle r : d.regles) if (r != null && "Poudre de téléportation".equals(r.nom)) present = true;
+            if (!present) d.regles.add(new Regle("Poudre de téléportation", List.of("potionniste"), List.of(),
+                    List.of("citizenstatues:poudre_teleportation"), List.of()));
+            d.version = 10;
+            changed = true;
+        }
         return changed;
     }
 
