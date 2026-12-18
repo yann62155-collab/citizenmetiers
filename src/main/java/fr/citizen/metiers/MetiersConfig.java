@@ -87,6 +87,8 @@ public final class MetiersConfig {
         public List<RegleBloc> blocs = new ArrayList<>();
         /** mods entiers reserves a un metier (Create, Aeronautics, Immersive Aircraft -> concessionnaire) */
         public List<RegleMod> modsReserves = new ArrayList<>();
+        /** metier qui seul peut appliquer un livre enchante a l'enclume ("" = libre) */
+        public String enchantementEnclume = "librairie";
         /** matricule (E-0003) -> id de metier, ou "aucun" */
         public Map<String, String> entreprisesForcees = new LinkedHashMap<>();
         /** menus jamais bloques (classe Java, nom complet ou simple) */
@@ -158,6 +160,23 @@ public final class MetiersConfig {
 
     /** Sacs (Sophisticated Backpacks + sacs de Citizen Realisme), tonneau et verre a biere DrinkBeer : menuisier. */
     /** Tout Macaw's Furniture et tout Sophisticated Storage : fabrication reservee au menuisier. */
+    static Metier librairie() {
+        return new Metier("Librairie", "librairie", "libraire", "bibliotheque", "scribe", "imprimerie", "enchant");
+    }
+
+    /** Tous les livres (vanilla et mods) et les affiches de Citizen Affiches : librairie. */
+    static Regle booksAndPosters() {
+        return new Regle("Livres et affiches vierges", List.of("librairie"), List.of(),
+                List.of("minecraft:book", "minecraft:writable_book", "minecraft:written_book", "*book*", "*livre*", "citizenaffiches:affiche"),
+                List.of("*bookshelf*", "citizenrunes:*"));
+    }
+
+    /** Tables d'enchantement (vanilla et mods) : librairie. */
+    static RegleBloc enchantingTables() {
+        return new RegleBloc("Tables d'enchantement", List.of("librairie"),
+                List.of("minecraft:enchanting_table", "*enchanting_table*", "*enchantment_table*"), "toujours");
+    }
+
     static Regle furnitureAndStorage() {
         return new Regle("Meubles et rangements", List.of("menuisier"), List.of(),
                 List.of("mcwfurnitures:*", "sophisticatedstorage:*"), List.of());
@@ -259,6 +278,18 @@ public final class MetiersConfig {
             for (Regle r : d.regles) if (r != null && "Meubles et rangements".equals(r.nom)) present = true;
             if (!present) d.regles.add(furnitureAndStorage());
             d.version = 9;
+            changed = true;
+        }
+        if (d.version < 10) { // librairie : livres, affiches vierges, enchantements
+            if (!d.metiers.containsKey("librairie")) d.metiers.put("librairie", librairie());
+            boolean present = false;
+            for (Regle r : d.regles) if (r != null && "Livres et affiches vierges".equals(r.nom)) present = true;
+            if (!present) d.regles.add(booksAndPosters());
+            boolean bloc = false;
+            for (RegleBloc r : d.blocs) if (r != null && "Tables d'enchantement".equals(r.nom)) bloc = true;
+            if (!bloc) d.blocs.add(enchantingTables());
+            if (d.enchantementEnclume == null || d.enchantementEnclume.isBlank()) d.enchantementEnclume = "librairie";
+            d.version = 10;
             changed = true;
         }
         return changed;

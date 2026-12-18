@@ -122,6 +122,7 @@ public final class Jobs {
                 case "pot" -> e = "potionniste";
                 case "poi" -> e = "poissonnier";
                 case "con" -> e = "concessionnaire";
+                case "lib" -> e = "librairie";
                 case "ban" -> e = "banque";
                 case "auc", "hop", "hopital" -> e = "aucun"; // HOP : hopital (Citizen Medical), aucune restriction de fabrication
                 default -> { }

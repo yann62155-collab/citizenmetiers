@@ -6,6 +6,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.AnvilMenu;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.core.component.DataComponents;
@@ -43,6 +44,7 @@ public final class Guard {
             }
             if (slotId < 0 || slotId >= menu.slots.size()) return false;
             Slot slot = menu.slots.get(slotId);
+            if (menu instanceof AnvilMenu && slotId == 2 && anvilBookDenied(sp, menu, slot)) return true;
             if (!isOutput(slot)) return false;
             return denied(sp, slot.getItem(), "fabriquer");
         } catch (Throwable t) {
@@ -136,6 +138,18 @@ public final class Guard {
     }
 
     private static String ns(net.minecraft.resources.ResourceLocation id) { return id == null ? null : id.getNamespace(); }
+
+    /** Enclume : appliquer un livre enchante sur un objet est reserve a la librairie. */
+    private static boolean anvilBookDenied(ServerPlayer sp, AbstractContainerMenu menu, Slot result) {
+        String metier = MetiersConfig.get().enchantementEnclume;
+        if (metier == null || metier.isBlank() || result.getItem().isEmpty()) return false;
+        ItemStack book = menu.slots.get(1).getItem();
+        if (book.isEmpty() || !book.has(DataComponents.STORED_ENCHANTMENTS)) return false;
+        Set<String> mine = Jobs.of(sp.getUUID());
+        if (mine == null || mine.contains(metier)) return false;
+        tell(sp, Set.of(metier), "enchanter avec un livre");
+        return true;
+    }
 
     /** Sortie de fabrication : hors inventaire du joueur et on ne peut pas y deposer d'objet. */
     private static boolean isOutput(Slot slot) {
