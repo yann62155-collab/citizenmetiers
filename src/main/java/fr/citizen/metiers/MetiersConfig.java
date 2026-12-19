@@ -194,6 +194,12 @@ public final class MetiersConfig {
                 List.of("immersive_melodies:*"), List.of());
     }
 
+    /** Cartes à collectionner de Citizen Carte (boosters, livre de collection) : librairie. */
+    static Regle cartes() {
+        return new Regle("Cartes à collectionner", List.of("librairie"), List.of(),
+                List.of("citizencarte:*"), List.of());
+    }
+
     static Regle furnitureAndStorage() {
         return new Regle("Meubles et rangements", List.of("menuisier"), List.of(),
                 List.of("mcwfurnitures:*", "sophisticatedstorage:*"), List.of());
@@ -322,6 +328,13 @@ public final class MetiersConfig {
             for (Regle r : d.regles) if (r != null && "Instruments Immersive Melodies".equals(r.nom)) present = true;
             if (!present) d.regles.add(melodies());
             d.version = 12;
+            changed = true;
+        }
+        if (d.version < 13) { // Citizen Carte : boosters et livre de collection a la librairie
+            boolean present = false;
+            for (Regle r : d.regles) if (r != null && "Cartes à collectionner".equals(r.nom)) present = true;
+            if (!present) d.regles.add(cartes());
+            d.version = 13;
             changed = true;
         }
         return changed;
