@@ -188,6 +188,12 @@ public final class MetiersConfig {
         return r;
     }
 
+    /** Tous les objets d'Immersive Melodies (instruments, partitions) : menuisier et librairie. */
+    static Regle melodies() {
+        return new Regle("Instruments Immersive Melodies", List.of("menuisier", "librairie"), List.of(),
+                List.of("immersive_melodies:*"), List.of());
+    }
+
     static Regle furnitureAndStorage() {
         return new Regle("Meubles et rangements", List.of("menuisier"), List.of(),
                 List.of("mcwfurnitures:*", "sophisticatedstorage:*"), List.of());
@@ -309,6 +315,13 @@ public final class MetiersConfig {
             if (!present) d.regles.add(iceAndFireGear());
             d.retirerArmesDesMobs = true;
             d.version = 11;
+            changed = true;
+        }
+        if (d.version < 12) { // Immersive Melodies : instruments au menuisier et a la librairie
+            boolean present = false;
+            for (Regle r : d.regles) if (r != null && "Instruments Immersive Melodies".equals(r.nom)) present = true;
+            if (!present) d.regles.add(melodies());
+            d.version = 12;
             changed = true;
         }
         return changed;
