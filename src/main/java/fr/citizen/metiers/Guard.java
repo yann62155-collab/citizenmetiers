@@ -15,6 +15,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.Entity;
 import net.neoforged.neoforge.event.entity.EntityMountEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 
@@ -149,6 +150,13 @@ public final class Guard {
         if (mine == null || mine.contains(metier)) return false;
         tell(sp, Set.of(metier), "enchanter avec un livre");
         return true;
+    }
+
+    /** Les mobs (tout sauf les joueurs) ne laissent plus tomber d'armes a leur mort. */
+    public static void onMobDrops(LivingDropsEvent e) {
+        if (!MetiersConfig.get().retirerArmesDesMobs || e.getEntity() instanceof Player) return;
+        if (e.getEntity().level().isClientSide()) return;
+        e.getDrops().removeIf(drop -> Rules.isWeapon(drop.getItem().getItem()));
     }
 
     /** Sortie de fabrication : hors inventaire du joueur et on ne peut pas y deposer d'objet. */

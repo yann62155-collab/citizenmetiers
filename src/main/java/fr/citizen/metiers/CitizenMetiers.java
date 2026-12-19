@@ -35,6 +35,7 @@ public final class CitizenMetiers {
         NeoForge.EVENT_BUS.addListener(Parchemin::onGrindstone);
         NeoForge.EVENT_BUS.addListener(Parchemin::onServerTick);
         NeoForge.EVENT_BUS.addListener((PlayerInteractEvent.RightClickBlock e) -> Guard.onRightClickBlock(e));
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.living.LivingDropsEvent e) -> Guard.onMobDrops(e));
         NeoForge.EVENT_BUS.addListener((PlayerInteractEvent.RightClickItem e) -> Guard.onRightClickItem(e));
         NeoForge.EVENT_BUS.addListener((PlayerInteractEvent.EntityInteract e) -> Guard.onEntityInteract(e));
         NeoForge.EVENT_BUS.addListener((PlayerInteractEvent.EntityInteractSpecific e) -> Guard.onEntityInteractSpecific(e));

@@ -110,6 +110,7 @@ public final class MetiersCommands {
             src.sendSuccess(() -> Component.literal("• " + r.nom + " (mods " + String.join(", ", r.mods) + " : fabriquer, poser, utiliser, piloter) : ").withStyle(ChatFormatting.YELLOW)
                     .append(Component.literal(names(r.metiers)).withStyle(ChatFormatting.GOLD)), false);
         }
+        if (MetiersConfig.get().retirerArmesDesMobs) src.sendSuccess(() -> Component.literal("• Les mobs ne laissent plus tomber d'armes").withStyle(ChatFormatting.YELLOW), false);
         String enclume = MetiersConfig.get().enchantementEnclume;
         if (enclume != null && !enclume.isBlank()) src.sendSuccess(() -> Component.literal("• Enchanter avec un livre à l'enclume : ").withStyle(ChatFormatting.YELLOW)
                 .append(Component.literal(MetiersConfig.metierName(enclume)).withStyle(ChatFormatting.GOLD)), false);

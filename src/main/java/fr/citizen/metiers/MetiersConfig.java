@@ -35,6 +35,8 @@ public final class MetiersConfig {
         public List<String> exceptions = new ArrayList<>();
         /** objets marques par un mod Citizen : cle de custom_data (ex. "citizenrealisme_sac"), ou "cle=valeur" */
         public List<String> donnees = new ArrayList<>();
+        /** si rempli : la regle ne vaut que pour les objets de ces mods (ex. "iceandfire") */
+        public List<String> mods = new ArrayList<>();
         Regle() { }
         Regle(String nom, List<String> metiers, List<String> categories, List<String> objets, List<String> exceptions) {
             this.nom = nom; this.metiers = new ArrayList<>(metiers); this.categories = new ArrayList<>(categories);
@@ -89,6 +91,8 @@ public final class MetiersConfig {
         public List<RegleMod> modsReserves = new ArrayList<>();
         /** metier qui seul peut appliquer un livre enchante a l'enclume ("" = libre) */
         public String enchantementEnclume = "librairie";
+        /** les monstres et animaux ne laissent plus tomber d'armes a leur mort */
+        public boolean retirerArmesDesMobs = true;
         /** matricule (E-0003) -> id de metier, ou "aucun" */
         public Map<String, String> entreprisesForcees = new LinkedHashMap<>();
         /** menus jamais bloques (classe Java, nom complet ou simple) */
@@ -175,6 +179,13 @@ public final class MetiersConfig {
     static RegleBloc enchantingTables() {
         return new RegleBloc("Tables d'enchantement", List.of("librairie"),
                 List.of("minecraft:enchanting_table", "*enchanting_table*", "*enchantment_table*"), "toujours");
+    }
+
+    /** Toutes les armes, armures et outils d'Ice and Fire : forgeron. */
+    static Regle iceAndFireGear() {
+        Regle r = new Regle("Armes, armures et outils Ice and Fire", List.of("forgeron"), List.of("arme", "armure", "outil"), List.of(), List.of());
+        r.mods = new ArrayList<>(List.of("iceandfire"));
+        return r;
     }
 
     static Regle furnitureAndStorage() {
@@ -290,6 +301,14 @@ public final class MetiersConfig {
             if (!bloc) d.blocs.add(enchantingTables());
             if (d.enchantementEnclume == null || d.enchantementEnclume.isBlank()) d.enchantementEnclume = "librairie";
             d.version = 10;
+            changed = true;
+        }
+        if (d.version < 11) { // Ice and Fire : armes, armures et outils au forgeron ; plus d'armes lachees par les mobs
+            boolean present = false;
+            for (Regle r : d.regles) if (r != null && "Armes, armures et outils Ice and Fire".equals(r.nom)) present = true;
+            if (!present) d.regles.add(iceAndFireGear());
+            d.retirerArmesDesMobs = true;
+            d.version = 11;
             changed = true;
         }
         return changed;

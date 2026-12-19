@@ -9,6 +9,13 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.item.AxeItem;
+import net.minecraft.world.item.MaceItem;
+import net.minecraft.world.item.ProjectileWeaponItem;
+import net.minecraft.world.item.ShearsItem;
+import net.minecraft.world.item.SwordItem;
+import net.minecraft.world.item.TieredItem;
+import net.minecraft.world.item.TridentItem;
 import net.minecraft.world.item.ArrowItem;
 import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.Item;
@@ -87,6 +94,12 @@ public final class Rules {
         ItemStack stack = item.getDefaultInstance();
         String id = BuiltInRegistries.ITEM.getKey(item).toString();
         if (r.exceptions != null && matchesAny(id, r.exceptions)) return false;
+        if (r.mods != null && !r.mods.isEmpty()) {
+            String ns = BuiltInRegistries.ITEM.getKey(item).getNamespace();
+            boolean inMod = false;
+            for (String m : r.mods) if (m != null && m.equalsIgnoreCase(ns)) inMod = true;
+            if (!inMod) return false;
+        }
         if (r.objets != null && matchesAny(id, r.objets)) return true;
         if (r.categories != null) for (String c : r.categories) if (inCategory(c, item, stack, id)) return true;
         return false;
@@ -118,6 +131,10 @@ public final class Rules {
                 if (stack.is(ItemTags.FISHES) || stack.is(C_RAW_FISH) || stack.is(C_COOKED_FISH)) return true;
                 return stack.has(DataComponents.FOOD) && (path.contains("fish") || path.contains("cod") || path.contains("salmon")
                         || path.contains("sushi") || path.contains("poisson"));
+            case "arme", "armes", "weapon":
+                return isWeapon(item);
+            case "outil", "outils", "tool":
+                return item instanceof TieredItem || item instanceof ShearsItem;
             case "arc", "arcs", "bow":
                 return item instanceof BowItem;
             case "fleche", "fleches", "arrow":
@@ -127,6 +144,12 @@ public final class Rules {
             default:
                 return false;
         }
+    }
+
+    /** Arme : epee, hache, trident, masse, arc, arbalete (vanilla et mods qui en derivent). */
+    public static boolean isWeapon(Item item) {
+        return item instanceof SwordItem || item instanceof AxeItem || item instanceof TridentItem
+                || item instanceof MaceItem || item instanceof ProjectileWeaponItem;
     }
 
     /** Regle « mod reserve » pour ce mod (namespace), ou null. */

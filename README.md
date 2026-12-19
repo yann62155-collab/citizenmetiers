@@ -4,7 +4,7 @@ Mod NeoForge **21.1.215** / Minecraft 1.21.1 pour le serveur RP Citizen. Seuls l
 
 | Métier | Réservé |
 |---|---|
-| Forgeron | Toutes les armures (vanilla + mods), beuglantes, cartons |
+| Forgeron | Toutes les armures (vanilla + mods), toutes les armes, armures et outils d'Ice and Fire, beuglantes, cartons |
 | Menuisier | Beuglantes, colis/cartons, tout `citizenmenuiserie` (portes à clé, clés, outils, arcs), **tous les arcs et toutes les flèches** (vanilla + mods), sacs (Sophisticated Backpacks + sacoche et sac à dos de Citizen Réalisme), tonneau à bière et verre à bière vide (DrinkBeer), tout Macaw's Furniture et tout Sophisticated Storage |
 | Restaurant / Taverne | Toute nourriture (vanilla + mods) et `drinkbeer`, sauf les aliments crus (`*raw*`) ; fumoir, marmite, poêle, fourneau, planche à découper, feu de camp avec nourriture |
 | Poissonnier (+ Restaurant / Taverne) | Préparation et cuisson du poisson |
@@ -21,6 +21,8 @@ Seuls les potionnistes peuvent le fabriquer : les autres joueurs doivent l'**ach
 - Ne se répare pas et ne se combine pas (enclume, meule). C'est un papier vanilla marqué : aucun mod à installer chez les joueurs, marche aussi sur console.
 - Admin : `/metiers parchemin [joueur]` pour en donner un.
 - Réglages dans `config/citizenmetiers.json` → `parchemin` : métiers, temps d'incantation, délai, destination `[x, y, z]` (vide = spawn du monde).
+
+Les mobs ne laissent plus tomber d'armes à leur mort (`retirerArmesDesMobs`).
 
 Tout le monde peut pêcher, chasser et tuer les animaux ; c'est la fabrication et la cuisson qui sont réservées.
 
