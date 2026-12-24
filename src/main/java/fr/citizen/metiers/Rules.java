@@ -43,7 +43,7 @@ public final class Rules {
 
     private static TagKey<Item> tag(String id) { return TagKey.create(Registries.ITEM, ResourceLocation.parse(id)); }
 
-    public static void clearCache() { ITEM_CACHE.clear(); }
+    public static void clearCache() { ITEM_CACHE.clear(); fr.citizen.metiers.api.MetiersApi.clearCache(); }
 
     /** Metiers autorises a produire cet objet ; ensemble vide = objet libre. */
     public static Set<String> allowedFor(ItemStack stack) {

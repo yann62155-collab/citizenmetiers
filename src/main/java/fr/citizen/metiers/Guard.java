@@ -171,9 +171,27 @@ public final class Guard {
         if (allowed.isEmpty()) return false;
         Set<String> mine = Jobs.of(sp.getUUID());
         if (mine == null) return false; // Citizen Economy absent : on ne bloque personne
-        for (String m : allowed) if (mine.contains(m)) return false;
-        tell(sp, allowed, verbe + " « " + stack.getHoverName().getString() + " »");
+        boolean hasJob = false;
+        for (String m : allowed) if (mine.contains(m)) { hasJob = true; break; }
+        if (!hasJob) {
+            tell(sp, allowed, verbe + " « " + stack.getHoverName().getString() + " »");
+            return true;
+        }
+        String grade = Jobs.gradeBlock(sp.getUUID(), allowed, BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
+        if (grade == null) return false;
+        tellGrade(sp, grade, verbe + " « " + stack.getHoverName().getString() + " »");
         return true;
+    }
+
+    private static void tellGrade(ServerPlayer sp, String grade, String action) {
+        long now = System.currentTimeMillis();
+        Long last = LAST_MSG.get(sp.getUUID());
+        if (last != null && now - last < 2500) return;
+        LAST_MSG.put(sp.getUUID(), now);
+        sp.sendSystemMessage(Component.literal("✦ ").withStyle(ChatFormatting.GOLD)
+                .append(Component.literal("Votre grade (").withStyle(ChatFormatting.RED))
+                .append(Component.literal(grade).withStyle(ChatFormatting.GOLD))
+                .append(Component.literal(") ne permet pas encore de " + action + ". Demandez à votre patron.").withStyle(ChatFormatting.RED)));
     }
 
     private static void tell(ServerPlayer sp, Set<String> metiers, String action) {

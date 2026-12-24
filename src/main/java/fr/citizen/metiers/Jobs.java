@@ -19,7 +19,10 @@ public final class Jobs {
     /** Une entreprise vue par Citizen Metiers. */
     public record CompanyInfo(String matricule, String name, String sector, String status, String metier) { }
 
-    private record Entry(Set<String> metiers, List<CompanyInfo> companies, long at) { }
+    /** Grade du joueur dans une entreprise (Citizen Economy) : 0 apprenti, 1 employe, 2 confirme / gerant / patron. */
+    public record Grade(int level, Set<String> apprenti, Set<String> employe, boolean configured) { }
+
+    private record Entry(Set<String> metiers, List<CompanyInfo> companies, Map<String, Grade> grades, long at) { }
 
     private static final long MAX_AGE_MS = 20_000;
     private static final Map<UUID, Entry> CACHE = new ConcurrentHashMap<>();
@@ -63,7 +66,7 @@ public final class Jobs {
             if (companies == null) return CompletableFuture.completedFuture(null);
             Method m = companies.getClass().getMethod("companiesOf", UUID.class);
             CompletableFuture<?> f = (CompletableFuture<?>) m.invoke(companies, player);
-            return f.thenApply(list -> {
+            return f.thenApplyAsync(list -> {
                 Set<String> metiers = new LinkedHashSet<>();
                 List<CompanyInfo> infos = new ArrayList<>();
                 for (Object c : (List<?>) list) {
@@ -76,7 +79,7 @@ public final class Jobs {
                     infos.add(new CompanyInfo(matricule, name, sector, status, metier));
                     if ("ACTIVE".equals(status) && metier != null) metiers.add(metier);
                 }
-                Entry e = new Entry(Collections.unmodifiableSet(metiers), List.copyOf(infos), System.currentTimeMillis());
+                Entry e = new Entry(Collections.unmodifiableSet(metiers), List.copyOf(infos), grades(player), System.currentTimeMillis());
                 CACHE.put(player, e);
                 return e;
             }).exceptionally(t -> {
@@ -87,6 +90,50 @@ public final class Jobs {
             if (!warned) { warned = true; CitizenMetiers.LOGGER.warn("Citizen Metiers : Citizen Economy injoignable", t); }
             return CompletableFuture.completedFuture(null);
         }
+    }
+
+    /** Grades par matricule, lus dans Citizen Economy 0.4.2+ (vide si plus ancien : aucun grade ne bride). */
+    private static Map<String, Grade> grades(UUID player) {
+        try {
+            Class<?> api = Class.forName("fr.citizen.economy.api.Entreprises");
+            Object rows = api.getMethod("grades", UUID.class).invoke(null, player);
+            Map<String, Grade> out = new java.util.HashMap<>();
+            for (Object o : (List<?>) rows) {
+                String[] r = (String[]) o;
+                out.put(r[0], new Grade(Integer.parseInt(r[1]), split(r[2]), split(r[3]), "1".equals(r[4])));
+            }
+            return Map.copyOf(out);
+        } catch (NoSuchMethodException | ClassNotFoundException e) {
+            return Map.of();
+        } catch (Throwable t) {
+            CitizenMetiers.LOGGER.warn("Citizen Metiers : lecture des grades impossible pour {}", player, t);
+            return Map.of();
+        }
+    }
+
+    private static Set<String> split(String csv) {
+        if (csv == null || csv.isBlank()) return Set.of();
+        return Set.of(csv.split(","));
+    }
+
+    /**
+     * Le grade bloque-t-il cet objet ? Le joueur a le metier ; on regarde ses entreprises de ce metier :
+     * confirme / gerant / patron, entreprise sans choix du patron, ou objet ouvert a son grade = autorise.
+     * @return null si autorise, sinon le nom du grade qui bloque (« Apprenti » ou « Employé »)
+     */
+    public static String gradeBlock(UUID player, Set<String> allowedMetiers, String itemId) {
+        Entry e = CACHE.get(player);
+        if (e == null || e.grades.isEmpty()) return null;
+        String block = null;
+        for (CompanyInfo ci : e.companies) {
+            if (!"ACTIVE".equals(ci.status()) || ci.metier() == null || !allowedMetiers.contains(ci.metier())) continue;
+            Grade g = e.grades.get(ci.matricule());
+            if (g == null || !g.configured() || g.level() >= 2) return null;
+            if (g.apprenti().contains(itemId)) return null;
+            if (g.level() == 1 && g.employe().contains(itemId)) return null;
+            if (block == null || g.level() == 0) block = g.level() == 0 ? "Apprenti" : "Employé";
+        }
+        return block;
     }
 
     /** Resultat de detection : metier (null = aucune restriction), d'ou il vient, et ce que suggerent secteur/nom. */
