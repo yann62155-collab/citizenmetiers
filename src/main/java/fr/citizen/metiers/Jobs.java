@@ -171,6 +171,7 @@ public final class Jobs {
                 case "con" -> e = "concessionnaire";
                 case "lib" -> e = "librairie";
                 case "ban" -> e = "banque";
+                case "imm", "jou", "aca" -> e = "aucun"; // agent immobilier, journal, academie : aucune restriction de fabrication
                 case "auc", "hop", "hopital" -> e = "aucun"; // HOP : hopital (Citizen Medical), aucune restriction de fabrication
                 default -> { }
             }
