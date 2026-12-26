@@ -22,7 +22,7 @@ public final class Jobs {
     /** Grade du joueur dans une entreprise (Citizen Economy) : 0 apprenti, 1 employe, 2 confirme / gerant / patron. */
     public record Grade(int level, Set<String> apprenti, Set<String> employe, boolean configured) { }
 
-    private record Entry(Set<String> metiers, List<CompanyInfo> companies, Map<String, Grade> grades, long at) { }
+    private record Entry(Set<String> metiers, List<CompanyInfo> companies, Map<String, Grade> grades, boolean student, long at) { }
 
     private static final long MAX_AGE_MS = 20_000;
     private static final Map<UUID, Entry> CACHE = new ConcurrentHashMap<>();
@@ -42,6 +42,33 @@ public final class Jobs {
             refresh(player);
         }
         return e.metiers;
+    }
+
+    /** Eleve de l'Academie : il peut exercer tous les metiers. */
+    public static boolean isStudent(UUID player) {
+        if (!economyAvailable()) return false;
+        Entry e = CACHE.get(player);
+        if (e == null) {
+            try { e = load(player).get(1500, java.util.concurrent.TimeUnit.MILLISECONDS); }
+            catch (Exception ex) { return false; }
+            if (e == null) return false;
+        } else if (System.currentTimeMillis() - e.at > MAX_AGE_MS) {
+            refresh(player);
+        }
+        return e.student;
+    }
+
+    /** Statut d'eleve lu dans Citizen Economy 0.4.4+ (faux si plus ancien). */
+    private static boolean student(UUID player) {
+        try {
+            Class<?> api = Class.forName("fr.citizen.economy.api.Entreprises");
+            return Boolean.TRUE.equals(api.getMethod("estEleve", UUID.class).invoke(null, player));
+        } catch (NoSuchMethodException | ClassNotFoundException ex) {
+            return false;
+        } catch (Throwable t) {
+            CitizenMetiers.LOGGER.warn("Citizen Metiers : lecture du statut d'eleve impossible pour {}", player, t);
+            return false;
+        }
     }
 
     public static List<CompanyInfo> companiesOf(UUID player) {
@@ -79,7 +106,7 @@ public final class Jobs {
                     infos.add(new CompanyInfo(matricule, name, sector, status, metier));
                     if ("ACTIVE".equals(status) && metier != null) metiers.add(metier);
                 }
-                Entry e = new Entry(Collections.unmodifiableSet(metiers), List.copyOf(infos), grades(player), System.currentTimeMillis());
+                Entry e = new Entry(Collections.unmodifiableSet(metiers), List.copyOf(infos), grades(player), student(player), System.currentTimeMillis());
                 CACHE.put(player, e);
                 return e;
             }).exceptionally(t -> {

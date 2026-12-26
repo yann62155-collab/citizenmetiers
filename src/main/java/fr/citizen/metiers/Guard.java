@@ -213,7 +213,8 @@ public final class Guard {
     }
 
     private static boolean bypass(ServerPlayer sp) {
-        return MetiersConfig.get().adminsPassent && sp.hasPermissions(2) && !TEST_MODE.contains(sp.getUUID());
+        if (MetiersConfig.get().adminsPassent && sp.hasPermissions(2) && !TEST_MODE.contains(sp.getUUID())) return true;
+        return Jobs.isStudent(sp.getUUID()); // les eleves de l'Academie peuvent exercer tous les metiers
     }
 
     private static boolean ignoredMenu(AbstractContainerMenu menu) {
